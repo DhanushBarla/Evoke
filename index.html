@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiring Prospects Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#e1dfd7;--ac:#2f5d50;--acx:#fff;
+--s1:#e8eefc;--s2:#fff1d6;--s3:#dcf3e3;--s4:#fbe1de;--s5:#ebe9e3}
+@media(prefers-color-scheme:dark){:root{--bg:#171815;--card:#222320;--tx:#ecebe6;--mut:#a09f97;--bd:#363730;--ac:#7fc2ae;--acx:#10211c;
+--s1:#26324f;--s2:#4a3d1c;--s3:#1f4029;--s4:#4d2623;--s5:#383832}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 12px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+input,select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-width:0}
+button{cursor:pointer}button.pri,.tabs button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
+@media(max-width:640px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.pr{border-top:1px solid var(--bd);padding:12px 0}.pr:first-child{border-top:0}
+.meta,.sub{color:var(--mut);font-size:13px}a{color:var(--ac)}.tabs{display:flex;gap:6px}
+details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:6px}
+.hist{margin:6px 0 0;padding-left:16px;font-size:13px;color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:24px 0}.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#auth{max-width:380px;margin:60px auto}#auth input{width:100%;margin-bottom:10px}
+.err{color:#c0392b;font-size:13px;margin-top:8px}
+</style></head><body><div class="wrap">
+
+<!-- Fill these in from Supabase: Project Settings > API -->
+<script>
+const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR-ANON-PUBLIC-KEY";
+</script>
+
+<div id="auth" class="card" hidden>
+  <h1>Hiring Prospects</h1><p class="sub" id="authMode">Sign in to continue</p>
+  <input id="a_name" placeholder="Full name" hidden>
+  <input id="a_email" type="email" placeholder="Work email" autocomplete="email">
+  <input id="a_pw" type="password" placeholder="Password" autocomplete="current-password">
+  <div class="row"><button class="pri" id="a_go">Sign in</button><button id="a_toggle">Create account</button></div>
+  <div class="err" id="a_err"></div>
+</div>
+
+<div id="app" hidden>
+<header>
+  <div><h1>Hiring Prospects</h1><div class="sub" id="who"></div></div>
+  <div class="row"><div class="tabs" id="tabs" hidden>
+    <button data-v="hr" class="on">Prospects</button><button data-v="users">Team access</button></div>
+    <button id="out">Sign out</button></div>
+</header>
+
+<div id="vProspects">
+  <div class="card" id="addCard" hidden><h2>Add prospect</h2>
+    <div class="grid">
+      <input id="f_name" placeholder="Full name"><input id="f_role" placeholder="Role">
+      <input id="f_dept" placeholder="Department" list="deptList">
+      <input id="f_exp" type="number" min="0" step="0.5" placeholder="Experience (years)">
+      <input id="f_link" type="url" placeholder="Resume link (https://…)">
+      <button class="pri" id="addBtn">Add prospect</button></div>
+    <datalist id="deptList"></datalist><div class="sub" id="addMsg" style="margin-top:8px"></div></div>
+  <div class="card"><div class="stats" id="stats"></div>
+    <div class="filters"><input id="q" type="search" placeholder="Search name or role…">
+      <select id="fDept"></select><select id="fRole"></select><select id="fStatus"></select></div></div>
+  <div class="card"><div id="list"><div class="empty">Loading…</div></div></div>
+</div>
+
+<div id="vUsers" hidden><div class="card"><h2>Team access</h2>
+  <p class="sub">New sign-ups appear here. Set their role and department. Department members only see prospects in their department.</p>
+  <div id="userList"></div></div></div>
+</div>
+
+<script>
+const STATUSES=["Screening","Interview Scheduled","Selected","Rejected","On Hold"];
+const SC=["s1","s2","s3","s4","s5"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+let me=null,all=[],signup=false;
+const isHR=()=>me?.role==="hr";
+const pill=s=>`<span class="pill" style="background:var(--${SC[STATUSES.indexOf(s)]||"s5"})">${esc(s)}</span>`;
+const fmt=i=>new Date(i).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});
+
+// ---- auth ----
+$("a_toggle").onclick=()=>{signup=!signup;$("a_name").hidden=!signup;$("a_go").textContent=signup?"Create account":"Sign in";
+  $("a_toggle").textContent=signup?"I have an account":"Create account";$("authMode").textContent=signup?"Create your account":"Sign in to continue";$("a_err").textContent=""};
+$("a_go").onclick=async()=>{
+  const email=$("a_email").value.trim(),password=$("a_pw").value;$("a_err").textContent="";
+  const r=signup?await sb.auth.signUp({email,password,options:{data:{full_name:$("a_name").value.trim()||email}}}):await sb.auth.signInWithPassword({email,password});
+  if(r.error)$("a_err").textContent=r.error.message;
+  else if(signup&&!r.data.session)$("a_err").textContent="Check your email to confirm your account, then sign in.";
+};
+$("out").onclick=()=>sb.auth.signOut();
+sb.auth.onAuthStateChange((_e,s)=>{s?boot(s.user):show(false)});
+function show(on){$("auth").hidden=on;$("app").hidden=!on}
+
+async function boot(u){
+  const {data,error}=await sb.from("profiles").select("*").eq("id",u.id).single();
+  if(error){alert("Could not load your profile: "+error.message);return}
+  me=data;show(true);
+  $("who").textContent=`${me.full_name||u.email} · ${isHR()?"HR":"Department: "+(me.department||"not assigned yet")}`;
+  $("tabs").hidden=!isHR();$("addCard").hidden=!isHR();
+  setTab("hr");await load();
+}
+function setTab(v){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  $("vProspects").hidden=v!=="hr";$("vUsers").hidden=v!=="users";if(v==="users")loadUsers()}
+$("tabs").onclick=e=>e.target.dataset.v&&setTab(e.target.dataset.v);
+
+// ---- prospects ----
+async function load(){
+  const {data,error}=await sb.from("prospects")
+    .select("*,status_history(status,changed_at,profiles(full_name))").order("created_at",{ascending:false});
+  if(error){$("list").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
+  all=data;render();
+}
+function fill(sel,vals,label){const c=sel.value;sel.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join("");if(vals.includes(c))sel.value=c}
+fill($("fStatus"),STATUSES,"All statuses");
+function render(){
+  const ds=[...new Set(all.map(p=>p.department))].sort();
+  fill($("fDept"),ds,"All departments");fill($("fRole"),[...new Set(all.map(p=>p.role))].sort(),"All roles");
+  $("deptList").innerHTML=ds.map(d=>`<option value="${esc(d)}">`).join("");
+  const q=$("q").value.trim().toLowerCase(),d=$("fDept").value,r=$("fRole").value,s=$("fStatus").value;
+  const list=all.filter(p=>(!q||(p.name+" "+p.role).toLowerCase().includes(q))&&(!d||p.department===d)&&(!r||p.role===r)&&(!s||p.status===s));
+  $("stats").innerHTML=STATUSES.map(x=>`${pill(x)} ${all.filter(p=>p.status===x).length}`).join(" &nbsp; ");
+  if(!list.length){$("list").innerHTML=`<div class="empty">${all.length?"No prospects match your filters.":(isHR()?"No prospects yet. Add the first one above.":me.department?"No prospects for your department yet.":"HR hasn't assigned you to a department yet.")}</div>`;return}
+  $("list").innerHTML=list.map(p=>{
+    const h=(p.status_history||[]).slice().sort((a,b)=>b.changed_at.localeCompare(a.changed_at));
+    const link=/^https?:\/\//i.test(p.resume_url||"")?`<a href="${esc(p.resume_url)}" target="_blank" rel="noopener noreferrer">Resume ↗</a>`:'<span class="meta">No resume link</span>';
+    return `<div class="pr" data-id="${p.id}"><div class="row"><div><b>${esc(p.name)}</b>
+      <span class="meta">· ${esc(p.role)} · ${esc(p.department)} · ${esc(p.experience)} yrs</span><br>${link}</div>
+      <div class="row">${pill(p.status)}<select class="stSel">${STATUSES.map(x=>`<option ${x===p.status?"selected":""}>${x}</option>`).join("")}</select></div></div>
+      <details><summary>Status history (${h.length})</summary><ul class="hist">${h.map(x=>`<li>${esc(x.status)} — ${esc(x.profiles?.full_name||"Unknown")}, ${esc(fmt(x.changed_at))}</li>`).join("")}</ul></details></div>`}).join("");
+}
+["q","fDept","fRole","fStatus"].forEach(i=>$(i).addEventListener("input",render));
+$("list").addEventListener("change",async e=>{
+  if(!e.target.classList.contains("stSel"))return;
+  const {error}=await sb.from("prospects").update({status:e.target.value}).eq("id",e.target.closest(".pr").dataset.id);
+  if(error)alert("Could not update: "+error.message);await load();
+});
+$("addBtn").onclick=async()=>{
+  const v=k=>$(k).value.trim(),m=$("addMsg");
+  if(!v("f_name")||!v("f_role")||!v("f_dept")){m.textContent="Name, role and department are required.";return}
+  if(v("f_link")&&!/^https?:\/\//i.test(v("f_link"))){m.textContent="Resume link must start with http(s)://";return}
+  const {error}=await sb.from("prospects").insert({name:v("f_name"),role:v("f_role"),department:v("f_dept"),experience:Number(v("f_exp"))||0,resume_url:v("f_link")||null});
+  if(error){m.textContent=error.message;return}
+  ["f_name","f_role","f_dept","f_exp","f_link"].forEach(k=>$(k).value="");m.textContent="Added ✓";await load();
+};
+
+// ---- HR: team access ----
+async function loadUsers(){
+  const {data,error}=await sb.from("profiles").select("*").order("full_name");
+  if(error){$("userList").textContent=error.message;return}
+  $("userList").innerHTML=data.map(u=>`<div class="pr row" data-id="${u.id}"><b>${esc(u.full_name)}</b>
+    <div class="row"><select class="uRole"><option value="dept" ${u.role==="dept"?"selected":""}>Department member</option><option value="hr" ${u.role==="hr"?"selected":""}>HR</option></select>
+    <input class="uDept" placeholder="Department" list="deptList" value="${esc(u.department||"")}"><button class="uSave">Save</button></div></div>`).join("");
+}
+$("userList").addEventListener("click",async e=>{
+  if(!e.target.classList.contains("uSave"))return;
+  const row=e.target.closest(".pr");
+  const {error}=await sb.from("profiles").update({role:row.querySelector(".uRole").value,department:row.querySelector(".uDept").value.trim()||null}).eq("id",row.dataset.id);
+  e.target.textContent=error?"Failed":"Saved ✓";if(error)alert(error.message);
+});
+</script></div></body></html>
