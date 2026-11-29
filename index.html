@@ -4,122 +4,213 @@
 <title>Hiring Prospects Tracker</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#e1dfd7;--ac:#2f5d50;--acx:#fff;
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#e1dfd7;--ac:#2f5d50;--acx:#fff;--bad:#c0392b;
 --s1:#e8eefc;--s2:#fff1d6;--s3:#dcf3e3;--s4:#fbe1de;--s5:#ebe9e3}
-@media(prefers-color-scheme:dark){:root{--bg:#171815;--card:#222320;--tx:#ecebe6;--mut:#a09f97;--bd:#363730;--ac:#7fc2ae;--acx:#10211c;
+@media(prefers-color-scheme:dark){:root{--bg:#171815;--card:#222320;--tx:#ecebe6;--mut:#a09f97;--bd:#363730;--ac:#7fc2ae;--acx:#10211c;--bad:#ef8a7e;
 --s1:#26324f;--s2:#4a3d1c;--s3:#1f4029;--s4:#4d2623;--s5:#383832}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
 .wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 12px}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
-input,select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-width:0}
+input,select,button,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-width:0}
 button{cursor:pointer}button.pri,.tabs button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+button.sm{padding:4px 10px;font-size:13px}button.danger{color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
-@media(max-width:640px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}
+.filters.roles{grid-template-columns:2fr 1fr 1fr}
+#r_desc{width:100%;margin-top:10px;resize:vertical}
+@media(max-width:640px){.filters,.filters.roles{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pr{border-top:1px solid var(--bd);padding:12px 0}.pr:first-child{border-top:0}
-.meta,.sub{color:var(--mut);font-size:13px}a{color:var(--ac)}.tabs{display:flex;gap:6px}
+.meta,.sub{color:var(--mut);font-size:13px}a{color:var(--ac)}.tabs{display:flex;flex-wrap:wrap;gap:6px}
 details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:6px}
 .hist{margin:6px 0 0;padding-left:16px;font-size:13px;color:var(--mut)}
 .empty{color:var(--mut);text-align:center;padding:24px 0}.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:99px;padding:3px 6px 3px 12px;font-size:13px}
+.chip button{border:0;padding:0 6px;background:none;color:var(--mut)}
 #auth{max-width:380px;margin:60px auto}#auth input{width:100%;margin-bottom:10px}
-.err{color:#c0392b;font-size:13px;margin-top:8px}
+.err{color:var(--bad);font-size:13px;margin-top:8px}
 </style></head><body><div class="wrap">
 
-<!-- Fill these in from Supabase: Project Settings > API -->
-<script>
-const SUPABASE_URL = "https://pbrqznhmulilffskysos.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_LoKNGf7jkoDnUKULFzlYtw_IHEH2u6L";
-</script>
+<!-- Supabase URL and key live in config.js -->
+<script src="config.js"></script>
 
 <div id="auth" class="card" hidden>
   <h1>Hiring Prospects</h1><p class="sub" id="authMode">Sign in to continue</p>
-  <input id="a_name" placeholder="Full name" hidden>
-  <input id="a_email" type="email" placeholder="Work email" autocomplete="email">
-  <input id="a_pw" type="password" placeholder="Password" autocomplete="current-password">
+  <input id="a_name" placeholder="Full name" aria-label="Full name" hidden>
+  <input id="a_email" type="email" placeholder="Work email" aria-label="Work email" autocomplete="email">
+  <input id="a_pw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">
   <div class="row"><button class="pri" id="a_go">Sign in</button><button id="a_toggle">Create account</button></div>
   <div class="err" id="a_err"></div>
+  <p class="sub" style="margin:14px 0 0">HR team? <a href="hr-login.html">Sign in as HR</a></p>
 </div>
 
 <div id="app" hidden>
 <header>
   <div><h1>Hiring Prospects</h1><div class="sub" id="who"></div></div>
   <div class="row"><div class="tabs" id="tabs" hidden>
-    <button data-v="hr" class="on">Prospects</button><button data-v="users">Team access</button></div>
+    <button data-v="hr" class="on">Prospects</button><button data-v="roles">Open roles</button><button data-v="users">Team access</button><button data-v="audit">Audit log</button></div>
     <button id="out">Sign out</button></div>
 </header>
 
 <div id="vProspects">
-  <div class="card" id="addCard" hidden><h2>Add prospect</h2>
+  <div class="card" id="addCard" hidden><h2 id="addTitle">Add prospect</h2>
     <div class="grid">
-      <input id="f_name" placeholder="Full name"><input id="f_role" placeholder="Role">
-      <input id="f_dept" placeholder="Department" list="deptList">
-      <input id="f_exp" type="number" min="0" step="0.5" placeholder="Experience (years)">
-      <input id="f_link" type="url" placeholder="Resume link (https://…)">
-      <button class="pri" id="addBtn">Add prospect</button></div>
-    <datalist id="deptList"></datalist><div class="sub" id="addMsg" style="margin-top:8px"></div></div>
+      <input id="f_name" placeholder="Full name" aria-label="Full name"><input id="f_role" placeholder="Role" aria-label="Role" list="roleList"><datalist id="roleList"></datalist>
+      <select id="f_dept" aria-label="Department"></select>
+      <input id="f_exp" type="number" min="0" max="60" step="0.5" placeholder="Experience (years)" aria-label="Experience in years">
+      <input id="f_link" type="url" placeholder="Resume link (https://…)" aria-label="Resume link">
+      <div class="acts"><button class="pri" id="addBtn">Add prospect</button><button id="cancelEdit" hidden>Cancel</button></div></div>
+    <div class="sub" id="addMsg" style="margin-top:8px"></div></div>
   <div class="card"><div class="stats" id="stats"></div>
-    <div class="filters"><input id="q" type="search" placeholder="Search name or role…">
-      <select id="fDept"></select><select id="fRole"></select><select id="fStatus"></select></div></div>
+    <div class="filters"><input id="q" type="search" placeholder="Search name or role…" aria-label="Search">
+      <select id="fDept" aria-label="Filter by department"></select><select id="fRole" aria-label="Filter by role"></select><select id="fStatus" aria-label="Filter by status"></select></div></div>
   <div class="card"><div id="list"><div class="empty">Loading…</div></div></div>
 </div>
 
-<div id="vUsers" hidden><div class="card"><h2>Team access</h2>
-  <p class="sub">New sign-ups appear here. Set their role and department. Department members only see prospects in their department.</p>
-  <div id="userList"></div></div></div>
+<div id="vRoles" hidden>
+  <div class="card"><h2 id="rTitle">Open a new role</h2>
+    <div class="grid">
+      <input id="r_title" placeholder="Role title" aria-label="Role title">
+      <select id="r_dept" aria-label="Department"></select>
+      <input id="r_pos" type="number" min="1" max="500" step="1" placeholder="Positions (default 1)" aria-label="Number of positions">
+      <input id="r_loc" placeholder="Location (optional)" aria-label="Location"></div>
+    <textarea id="r_desc" rows="2" placeholder="Short description (optional)" aria-label="Description"></textarea>
+    <div class="acts" style="margin-top:10px"><button class="pri" id="rSave">Open role</button><button id="rCancel" hidden>Cancel</button></div>
+    <div class="sub" id="rMsg" style="margin-top:8px"></div></div>
+  <div class="card"><div class="stats" id="rStats"></div>
+    <div class="filters roles"><input id="rq" type="search" placeholder="Search role title…" aria-label="Search roles">
+      <select id="rDeptF" aria-label="Filter roles by department"></select>
+      <select id="rStatusF" aria-label="Filter roles by status"><option value="Open">Open roles</option><option value="Closed">Closed roles</option><option value="">All roles</option></select></div></div>
+  <div class="card"><div id="rList"><div class="empty">Loading…</div></div></div>
+</div>
+
+<div id="vUsers" hidden>
+  <div class="card"><h2>Departments</h2>
+    <p class="sub">Prospects and people are matched on these names, so everyone picks from the same list. A department in use by prospects can't be removed.</p>
+    <div class="acts"><input id="newDept" placeholder="New department" aria-label="New department"><button class="pri" id="addDept">Add</button></div>
+    <div class="chips" id="deptItems"></div><div class="err" id="deptErr"></div></div>
+  <div class="card"><h2>Team access</h2>
+    <p class="sub">New sign-ups appear here. Set their role and department. Department members only see prospects in their department.</p>
+    <div id="userList"></div></div>
+</div>
+
+<div id="vAudit" hidden><div class="card"><h2>Audit log</h2>
+  <p class="sub">Prospect edits and deletions, and role or department changes. Status changes are under each prospect. Latest 300 entries.</p>
+  <ul class="hist" id="auditList"></ul></div></div>
 </div>
 
 <script>
 const STATUSES=["Screening","Interview Scheduled","Selected","Rejected","On Hold"];
 const SC=["s1","s2","s3","s4","s5"];
+const PAGE=1000;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-let me=null,all=[],signup=false;
+let me=null,all=[],depts=[],signup=false,bootedFor=null,editId=null;
 const isHR=()=>me?.role==="hr";
 const pill=s=>`<span class="pill" style="background:var(--${SC[STATUSES.indexOf(s)]||"s5"})">${esc(s)}</span>`;
 const fmt=i=>new Date(i).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});
+
+// Turn database errors into messages people can act on
+function friendly(err){
+  const m=err?.message||String(err);
+  if(err?.code==="23505")return "This candidate is already listed for that role and department.";
+  if(err?.code==="23503")return "That department doesn't exist, or it is still used by prospects.";
+  if(err?.code==="23514")return "Some values aren't allowed. Experience must be 0–60 and the resume link must start with http(s)://.";
+  if(/Database error saving new user/i.test(m))return "Sign-up failed. Use your company email address.";
+  return m;
+}
+
+// Load every row, not just the first 1,000 the API returns by default
+async function fetchAll(build){
+  let out=[];
+  for(let from=0;;from+=PAGE){
+    const {data,error}=await build().range(from,from+PAGE-1);
+    if(error)return {error};
+    out=out.concat(data);
+    if(data.length<PAGE)return {data:out};
+  }
+}
 
 // ---- auth ----
 $("a_toggle").onclick=()=>{signup=!signup;$("a_name").hidden=!signup;$("a_go").textContent=signup?"Create account":"Sign in";
   $("a_toggle").textContent=signup?"I have an account":"Create account";$("authMode").textContent=signup?"Create your account":"Sign in to continue";$("a_err").textContent=""};
 $("a_go").onclick=async()=>{
   const email=$("a_email").value.trim(),password=$("a_pw").value;$("a_err").textContent="";
-  const r=signup?await sb.auth.signUp({email,password,options:{data:{full_name:$("a_name").value.trim()||email}}}):await sb.auth.signInWithPassword({email,password});
-  if(r.error)$("a_err").textContent=r.error.message;
+  const r=signup?await sb.auth.signUp({email,password,options:{data:{full_name:$("a_name").value.trim()}}}):await sb.auth.signInWithPassword({email,password});
+  if(r.error)$("a_err").textContent=friendly(r.error);
   else if(signup&&!r.data.session)$("a_err").textContent="Check your email to confirm your account, then sign in.";
 };
 $("out").onclick=()=>sb.auth.signOut();
-sb.auth.onAuthStateChange((_e,s)=>{s?boot(s.user):show(false)});
+// Supabase advises not calling Supabase inside this callback directly, so defer it.
+// Token refreshes and tab refocus fire here too; only (re)start when the signed-in user changes.
+sb.auth.onAuthStateChange((_e,s)=>setTimeout(()=>{
+  if(!s){bootedFor=null;me=null;show(false);return}
+  if(bootedFor===s.user.id)return;
+  bootedFor=s.user.id;boot(s.user);
+},0));
 function show(on){$("auth").hidden=on;$("app").hidden=!on}
 
 async function boot(u){
   const {data,error}=await sb.from("profiles").select("*").eq("id",u.id).single();
-  if(error){alert("Could not load your profile: "+error.message);return}
-  me=data;show(true);
+  if(error){alert("Could not load your profile: "+error.message);bootedFor=null;await sb.auth.signOut();return}
+  me=data;show(true);cancelEdit();
   $("who").textContent=`${me.full_name||u.email} · ${isHR()?"HR":"Department: "+(me.department||"not assigned yet")}`;
   $("tabs").hidden=!isHR();$("addCard").hidden=!isHR();
-  setTab("hr");await load();
+  cancelRoleEdit();roles=[];$("roleList").innerHTML="";
+  setTab("hr");await loadDepts();await load();
+  if(isHR())loadRoles(); // fills the role suggestions in "Add prospect"
 }
 function setTab(v){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  $("vProspects").hidden=v!=="hr";$("vUsers").hidden=v!=="users";if(v==="users")loadUsers()}
+  $("vProspects").hidden=v!=="hr";$("vRoles").hidden=v!=="roles";$("vUsers").hidden=v!=="users";$("vAudit").hidden=v!=="audit";
+  if(v==="roles")loadRoles();if(v==="users")loadUsers();if(v==="audit")loadAudit()}
 $("tabs").onclick=e=>e.target.dataset.v&&setTab(e.target.dataset.v);
+
+// ---- departments ----
+async function loadDepts(){
+  const {data,error}=await sb.from("departments").select("name").order("name");
+  depts=error?[]:data.map(d=>d.name);
+  for(const id of ["f_dept","r_dept"]){
+    const c=$(id).value;
+    $(id).innerHTML=`<option value="">${depts.length?"Department":"Add a department in Team access first"}</option>`+depts.map(d=>`<option>${esc(d)}</option>`).join("");
+    if(depts.includes(c))$(id).value=c;
+  }
+  $("deptItems").innerHTML=depts.map(d=>`<span class="chip">${esc(d)}<button class="rmDept" data-name="${esc(d)}" aria-label="Remove ${esc(d)}">×</button></span>`).join("")||'<span class="sub">No departments yet.</span>';
+}
+$("addDept").onclick=async()=>{
+  const name=$("newDept").value.trim();$("deptErr").textContent="";
+  if(!name)return;
+  const {error}=await sb.from("departments").insert({name});
+  if(error){$("deptErr").textContent=error.code==="23505"?"That department already exists.":friendly(error);return}
+  $("newDept").value="";await loadDepts();await loadUsers();
+};
+$("deptItems").addEventListener("click",async e=>{
+  if(!e.target.classList.contains("rmDept"))return;
+  const name=e.target.dataset.name;$("deptErr").textContent="";
+  if(!confirm(`Remove the department "${name}"? Members in it will become unassigned.`))return;
+  const {data,error}=await sb.from("departments").delete().eq("name",name).select("name");
+  if(error){$("deptErr").textContent=error.code==="23503"?`"${name}" still has prospects or roles, so it can't be removed.`:friendly(error);return}
+  if(!data.length)$("deptErr").textContent="Not removed.";
+  await loadDepts();await loadUsers();
+});
 
 // ---- prospects ----
 async function load(){
-  const {data,error}=await sb.from("prospects")
-    .select("*,status_history(status,changed_at,profiles(full_name))").order("created_at",{ascending:false});
+  const {data,error}=await fetchAll(()=>sb.from("prospects")
+    .select("*,status_history(status,from_status,changed_at,changed_by_name)")
+    .order("created_at",{ascending:false}).order("id"));
   if(error){$("list").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
   all=data;render();
 }
 function fill(sel,vals,label){const c=sel.value;sel.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join("");if(vals.includes(c))sel.value=c}
 fill($("fStatus"),STATUSES,"All statuses");
 function render(){
-  const ds=[...new Set(all.map(p=>p.department))].sort();
+  const ds=isHR()?depts:[...new Set(all.map(p=>p.department))].sort();
   fill($("fDept"),ds,"All departments");fill($("fRole"),[...new Set(all.map(p=>p.role))].sort(),"All roles");
-  $("deptList").innerHTML=ds.map(d=>`<option value="${esc(d)}">`).join("");
   const q=$("q").value.trim().toLowerCase(),d=$("fDept").value,r=$("fRole").value,s=$("fStatus").value;
   const list=all.filter(p=>(!q||(p.name+" "+p.role).toLowerCase().includes(q))&&(!d||p.department===d)&&(!r||p.role===r)&&(!s||p.status===s));
   $("stats").innerHTML=STATUSES.map(x=>`${pill(x)} ${all.filter(p=>p.status===x).length}`).join(" &nbsp; ");
@@ -127,38 +218,177 @@ function render(){
   $("list").innerHTML=list.map(p=>{
     const h=(p.status_history||[]).slice().sort((a,b)=>b.changed_at.localeCompare(a.changed_at));
     const link=/^https?:\/\//i.test(p.resume_url||"")?`<a href="${esc(p.resume_url)}" target="_blank" rel="noopener noreferrer">Resume ↗</a>`:'<span class="meta">No resume link</span>';
-    return `<div class="pr" data-id="${p.id}"><div class="row"><div><b>${esc(p.name)}</b>
+    const hrBtns=isHR()?`<button class="sm edit">Edit</button><button class="sm danger del">Delete</button>`:"";
+    return `<div class="pr" data-id="${esc(p.id)}" data-status="${esc(p.status)}"><div class="row"><div><b>${esc(p.name)}</b>
       <span class="meta">· ${esc(p.role)} · ${esc(p.department)} · ${esc(p.experience)} yrs</span><br>${link}</div>
-      <div class="row">${pill(p.status)}<select class="stSel">${STATUSES.map(x=>`<option ${x===p.status?"selected":""}>${x}</option>`).join("")}</select></div></div>
-      <details><summary>Status history (${h.length})</summary><ul class="hist">${h.map(x=>`<li>${esc(x.status)} — ${esc(x.profiles?.full_name||"Unknown")}, ${esc(fmt(x.changed_at))}</li>`).join("")}</ul></details></div>`}).join("");
+      <div class="acts">${pill(p.status)}<select class="stSel" aria-label="Status of ${esc(p.name)}">${STATUSES.map(x=>`<option ${x===p.status?"selected":""}>${x}</option>`).join("")}</select>${hrBtns}</div></div>
+      <details><summary>Status history (${h.length})</summary><ul class="hist">${h.map(x=>`<li>${x.from_status?esc(x.from_status)+" → ":""}${esc(x.status)} — ${esc(x.changed_by_name||"Unknown")}, ${esc(fmt(x.changed_at))}</li>`).join("")}</ul></details></div>`}).join("");
 }
 ["q","fDept","fRole","fStatus"].forEach(i=>$(i).addEventListener("input",render));
+
+// Status change: only applies if nobody else changed it since this list was loaded
 $("list").addEventListener("change",async e=>{
   if(!e.target.classList.contains("stSel"))return;
-  const {error}=await sb.from("prospects").update({status:e.target.value}).eq("id",e.target.closest(".pr").dataset.id);
-  if(error)alert("Could not update: "+error.message);await load();
+  const row=e.target.closest(".pr");
+  const {data,error}=await sb.from("prospects").update({status:e.target.value})
+    .eq("id",row.dataset.id).eq("status",row.dataset.status).select("id");
+  if(error)alert("Could not update: "+friendly(error));
+  else if(!data.length)alert("Someone else changed this prospect a moment ago. The list has been refreshed; check it and try again.");
+  await load();
 });
+
+// HR: edit and delete
+$("list").addEventListener("click",async e=>{
+  const row=e.target.closest(".pr");if(!row)return;
+  const p=all.find(x=>x.id===row.dataset.id);if(!p)return;
+  if(e.target.classList.contains("edit"))startEdit(p);
+  if(e.target.classList.contains("del")){
+    if(!confirm(`Delete ${p.name} (${p.role}, ${p.department})?\nTheir status history is removed too. This can't be undone.`))return;
+    const {data,error}=await sb.from("prospects").delete().eq("id",p.id).select("id");
+    if(error)alert("Could not delete: "+friendly(error));else if(!data.length)alert("Not deleted. It may already have been removed.");
+    if(editId===p.id)cancelEdit();
+    await load();
+  }
+});
+const FIELDS=["f_name","f_role","f_dept","f_exp","f_link"];
+function startEdit(p){
+  editId=p.id;
+  $("f_name").value=p.name;$("f_role").value=p.role;$("f_dept").value=p.department;
+  $("f_exp").value=p.experience;$("f_link").value=p.resume_url||"";
+  $("addTitle").textContent=`Edit prospect: ${p.name}`;$("addBtn").textContent="Save changes";
+  $("cancelEdit").hidden=false;$("addMsg").textContent="";
+  $("addCard").scrollIntoView({behavior:"smooth",block:"start"});$("f_name").focus();
+}
+function cancelEdit(){
+  editId=null;FIELDS.forEach(k=>$(k).value="");
+  $("addTitle").textContent="Add prospect";$("addBtn").textContent="Add prospect";$("cancelEdit").hidden=true;
+}
+$("cancelEdit").onclick=()=>{cancelEdit();$("addMsg").textContent=""};
 $("addBtn").onclick=async()=>{
   const v=k=>$(k).value.trim(),m=$("addMsg");
   if(!v("f_name")||!v("f_role")||!v("f_dept")){m.textContent="Name, role and department are required.";return}
+  const exp=v("f_exp")===""?0:Number(v("f_exp"));
+  if(!(exp>=0&&exp<=60)){m.textContent="Experience must be between 0 and 60 years.";return}
   if(v("f_link")&&!/^https?:\/\//i.test(v("f_link"))){m.textContent="Resume link must start with http(s)://";return}
-  const {error}=await sb.from("prospects").insert({name:v("f_name"),role:v("f_role"),department:v("f_dept"),experience:Number(v("f_exp"))||0,resume_url:v("f_link")||null});
-  if(error){m.textContent=error.message;return}
-  ["f_name","f_role","f_dept","f_exp","f_link"].forEach(k=>$(k).value="");m.textContent="Added ✓";await load();
+  const rec={name:v("f_name"),role:v("f_role"),department:v("f_dept"),experience:exp,resume_url:v("f_link")||null};
+  const {data,error}=editId
+    ?await sb.from("prospects").update(rec).eq("id",editId).select("id")
+    :await sb.from("prospects").insert(rec).select("id");
+  if(error){m.textContent=friendly(error);return}
+  if(!data.length){m.textContent="Not saved. The prospect may have been deleted.";cancelEdit();await load();return}
+  m.textContent=editId?"Saved ✓":"Added ✓";cancelEdit();await load();
+};
+
+// ---- HR: open roles ----
+let roles=[],rEditId=null;
+const rpill=s=>`<span class="pill" style="background:var(--${s==="Open"?"s3":"s5"})">${esc(s)}</span>`;
+const same=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
+function roleError(err){
+  if(err?.code==="23505")return "This role is already open in that department.";
+  if(err?.code==="23514")return "Positions must be a whole number from 1 to 500, and the title can't be empty.";
+  if(/job_openings/.test(err?.message||""))return "Open roles aren't set up yet. Run open_roles.sql in Supabase.";
+  return friendly(err);
+}
+async function loadRoles(){
+  const {data,error}=await fetchAll(()=>sb.from("job_openings").select("*").order("created_at",{ascending:false}).order("id"));
+  if(error){roles=[];$("rList").innerHTML=`<div class="empty">${esc(roleError(error))}</div>`;$("rStats").innerHTML="";return}
+  roles=data;renderRoles();
+  $("roleList").innerHTML=[...new Set(roles.filter(r=>r.status==="Open").map(r=>r.title))].sort().map(t=>`<option value="${esc(t)}">`).join("");
+}
+function renderRoles(){
+  fill($("rDeptF"),depts,"All departments");
+  const q=$("rq").value.trim().toLowerCase(),d=$("rDeptF").value,s=$("rStatusF").value;
+  const open=roles.filter(r=>r.status==="Open");
+  const pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+  $("rStats").innerHTML=`${rpill("Open")} ${pl(open.length,"role")}, ${pl(open.reduce((n,r)=>n+r.positions,0),"position")} &nbsp; ${rpill("Closed")} ${roles.length-open.length}`;
+  const list=roles.filter(r=>(!q||r.title.toLowerCase().includes(q))&&(!d||r.department===d)&&(!s||r.status===s));
+  if(!list.length){$("rList").innerHTML=`<div class="empty">${roles.length?"No roles match your filters.":"No roles yet. Open the first one above."}</div>`;return}
+  $("rList").innerHTML=list.map(r=>{
+    const c=all.filter(p=>p.department===r.department&&same(p.role,r.title));
+    const sel=c.filter(p=>p.status==="Selected").length;
+    return `<div class="pr" data-id="${esc(r.id)}"><div class="row"><div><b>${esc(r.title)}</b>
+      <span class="meta">· ${esc(r.department)} · ${r.positions} position${r.positions===1?"":"s"}${r.location?" · "+esc(r.location):""}</span><br>
+      <span class="meta">Opened ${esc(fmt(r.created_at))}${r.closed_at?" · Closed "+esc(fmt(r.closed_at)):""} · ${c.length} candidate${c.length===1?"":"s"}, ${sel} selected</span>
+      ${r.description?`<div class="sub">${esc(r.description)}</div>`:""}</div>
+      <div class="acts">${rpill(r.status)}<button class="sm rEdit">Edit</button>${r.status==="Open"?'<button class="sm danger rClose">Close role</button>':'<button class="sm rReopen">Reopen</button>'}</div></div></div>`}).join("");
+}
+["rq","rDeptF","rStatusF"].forEach(i=>$(i).addEventListener("input",renderRoles));
+
+$("rList").addEventListener("click",async e=>{
+  const row=e.target.closest(".pr");if(!row)return;
+  const r=roles.find(x=>x.id===row.dataset.id);if(!r)return;
+  if(e.target.classList.contains("rEdit"))return startRoleEdit(r);
+  const closing=e.target.classList.contains("rClose");
+  if(!closing&&!e.target.classList.contains("rReopen"))return;
+  if(closing&&!confirm(`Close the role "${r.title}" (${r.department})?\nIt moves to Closed roles and can be reopened later.`))return;
+  // Only applies if nobody else changed it since the list was loaded
+  const {data,error}=await sb.from("job_openings").update({status:closing?"Closed":"Open"})
+    .eq("id",r.id).eq("status",r.status).select("id");
+  if(error)alert(roleError(error));
+  else if(!data.length)alert("Someone else changed this role a moment ago. The list has been refreshed.");
+  if(rEditId===r.id)cancelRoleEdit();
+  await loadRoles();
+});
+
+const RFIELDS=["r_title","r_dept","r_pos","r_loc","r_desc"];
+function startRoleEdit(r){
+  rEditId=r.id;
+  $("r_title").value=r.title;$("r_dept").value=r.department;$("r_pos").value=r.positions;
+  $("r_loc").value=r.location||"";$("r_desc").value=r.description||"";
+  $("rTitle").textContent=`Edit role: ${r.title}`;$("rSave").textContent="Save changes";
+  $("rCancel").hidden=false;$("rMsg").textContent="";
+  $("vRoles").scrollIntoView({behavior:"smooth",block:"start"});$("r_title").focus();
+}
+function cancelRoleEdit(){
+  rEditId=null;RFIELDS.forEach(k=>$(k).value="");
+  $("rTitle").textContent="Open a new role";$("rSave").textContent="Open role";$("rCancel").hidden=true;
+}
+$("rCancel").onclick=()=>{cancelRoleEdit();$("rMsg").textContent=""};
+$("rSave").onclick=async()=>{
+  const v=k=>$(k).value.trim(),m=$("rMsg");
+  if(!v("r_title")||!v("r_dept")){m.textContent="Role title and department are required.";return}
+  const pos=v("r_pos")===""?1:Number(v("r_pos"));
+  if(!(Number.isInteger(pos)&&pos>=1&&pos<=500)){m.textContent="Positions must be a whole number from 1 to 500.";return}
+  const rec={title:v("r_title"),department:v("r_dept"),positions:pos,location:v("r_loc")||null,description:v("r_desc")||null};
+  const {data,error}=rEditId
+    ?await sb.from("job_openings").update(rec).eq("id",rEditId).select("id")
+    :await sb.from("job_openings").insert(rec).select("id");
+  if(error){m.textContent=roleError(error);return}
+  if(!data.length){m.textContent="Not saved. The role may have been removed.";cancelRoleEdit();await loadRoles();return}
+  m.textContent=rEditId?"Saved ✓":"Role opened ✓";cancelRoleEdit();await loadRoles();
 };
 
 // ---- HR: team access ----
 async function loadUsers(){
-  const {data,error}=await sb.from("profiles").select("*").order("full_name");
+  const {data,error}=await fetchAll(()=>sb.from("profiles").select("*").order("full_name").order("id"));
   if(error){$("userList").textContent=error.message;return}
-  $("userList").innerHTML=data.map(u=>`<div class="pr row" data-id="${u.id}"><b>${esc(u.full_name)}</b>
-    <div class="row"><select class="uRole"><option value="dept" ${u.role==="dept"?"selected":""}>Department member</option><option value="hr" ${u.role==="hr"?"selected":""}>HR</option></select>
-    <input class="uDept" placeholder="Department" list="deptList" value="${esc(u.department||"")}"><button class="uSave">Save</button></div></div>`).join("");
+  const opts=cur=>`<option value="">No department</option>`+depts.map(d=>`<option ${d===cur?"selected":""}>${esc(d)}</option>`).join("");
+  $("userList").innerHTML=data.map(u=>`<div class="pr row" data-id="${esc(u.id)}"><div><b>${esc(u.full_name)}</b>${u.id===me.id?' <span class="meta">(you)</span>':""}<br><span class="meta">${esc(u.email)}</span></div>
+    <div class="acts"><select class="uRole" aria-label="Role"><option value="dept" ${u.role==="dept"?"selected":""}>Department member</option><option value="hr" ${u.role==="hr"?"selected":""}>HR</option></select>
+    <select class="uDept" aria-label="Department">${opts(u.department)}</select><button class="uSave">Save</button></div></div>`).join("");
 }
 $("userList").addEventListener("click",async e=>{
   if(!e.target.classList.contains("uSave"))return;
   const row=e.target.closest(".pr");
-  const {error}=await sb.from("profiles").update({role:row.querySelector(".uRole").value,department:row.querySelector(".uDept").value.trim()||null}).eq("id",row.dataset.id);
-  e.target.textContent=error?"Failed":"Saved ✓";if(error)alert(error.message);
+  const {data,error}=await sb.from("profiles").update({role:row.querySelector(".uRole").value,department:row.querySelector(".uDept").value||null})
+    .eq("id",row.dataset.id).select("id");
+  if(error){e.target.textContent="Failed";alert(friendly(error));return}
+  if(!data.length){e.target.textContent="Failed";return}
+  e.target.textContent="Saved ✓";
+  if(row.dataset.id===me.id)location.reload(); // your own access changed
 });
+
+// ---- HR: audit log ----
+function describe(a){
+  const o=a.old_data||{},n=a.new_data||{};
+  if(a.action==="delete")return `Deleted prospect ${o.name} (${o.role}, ${o.department}, was ${o.status})`;
+  const what=a.table_name==="profiles"?`Access for ${n.user||o.user}`:`Edited prospect ${n.name||o.name}`;
+  const ch=Object.keys(n).filter(k=>JSON.stringify(o[k])!==JSON.stringify(n[k])).map(k=>`${k}: ${o[k]??"—"} → ${n[k]??"—"}`);
+  return what+(ch.length?": "+ch.join("; "):"");
+}
+async function loadAudit(){
+  const {data,error}=await sb.from("audit_log").select("*").order("changed_at",{ascending:false}).limit(300);
+  if(error){$("auditList").innerHTML=`<li>${esc(error.message)}</li>`;return}
+  $("auditList").innerHTML=data.length?data.map(a=>`<li>${esc(fmt(a.changed_at))} · <b>${esc(a.changed_by_name||"Unknown")}</b> · ${esc(describe(a))}</li>`).join(""):"<li>Nothing recorded yet.</li>";
+}
 </script></div></body></html>

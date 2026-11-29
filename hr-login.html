@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR Sign In · Hiring Prospects</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#e1dfd7;--ac:#2f5d50;--acx:#fff;--bad:#c0392b;--tag:#dcf3e3}
+@media(prefers-color-scheme:dark){:root{--bg:#171815;--card:#222320;--tx:#ecebe6;--mut:#a09f97;--bd:#363730;--ac:#7fc2ae;--acx:#10211c;--bad:#ef8a7e;--tag:#1f4029}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif;padding:16px}
+.card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:24px}
+h1{font-size:22px;margin:8px 0 2px}.sub{color:var(--mut);font-size:13px;margin:0 0 18px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--tag)}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
+input,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;width:100%}
+input{margin-bottom:12px}input:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button{cursor:pointer;background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600;margin-top:4px}
+button:disabled{opacity:.6;cursor:default}
+.err{color:var(--bad);font-size:13px;min-height:1em;margin-top:10px}
+.foot{margin-top:18px;font-size:13px;color:var(--mut)}a{color:var(--ac)}
+</style></head><body>
+
+<form class="card" id="form" novalidate>
+  <span class="tag">HR</span>
+  <h1>HR sign in</h1>
+  <p class="sub">For HR staff managing prospects, departments and team access.</p>
+  <label for="email">Work email</label>
+  <input id="email" type="email" autocomplete="email" required>
+  <label for="pw">Password</label>
+  <input id="pw" type="password" autocomplete="current-password" required>
+  <button id="go" type="submit">Sign in</button>
+  <div class="err" id="err" role="alert"></div>
+  <p class="foot">Not on the HR team? <a href="index.html">Team sign in</a><br>
+  HR access is granted by an existing HR user under Team access.</p>
+</form>
+
+<script>
+const $=id=>document.getElementById(id);
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const APP="index.html";
+
+// Only HR accounts get through. This page is a convenience gate:
+// the real protection is the database's row level security, which checks is_hr().
+async function enterIfHR(user){
+  const {data,error}=await sb.from("profiles").select("role").eq("id",user.id).single();
+  if(error){await sb.auth.signOut();return fail("Could not load your profile: "+error.message)}
+  if(data.role!=="hr"){
+    await sb.auth.signOut();
+    return fail("This account doesn't have HR access. Use the team sign in instead, or ask HR to grant access.");
+  }
+  location.replace(APP);
+}
+function fail(msg){$("err").textContent=msg;$("go").disabled=false;$("go").textContent="Sign in"}
+
+$("form").onsubmit=async e=>{
+  e.preventDefault();
+  const email=$("email").value.trim(),password=$("pw").value;
+  if(!email||!password)return fail("Enter your work email and password.");
+  $("err").textContent="";$("go").disabled=true;$("go").textContent="Signing in…";
+  const {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error)return fail(/invalid login/i.test(error.message)?"Wrong email or password.":error.message);
+  await enterIfHR(data.user);
+};
+
+// Already signed in as HR in this browser? Go straight to the app.
+// (A non-HR session is left alone, so this page never signs someone out of the team app.)
+sb.auth.getSession().then(async({data})=>{
+  if(!data.session)return;
+  const {data:p}=await sb.from("profiles").select("role").eq("id",data.session.user.id).single();
+  if(p?.role==="hr")location.replace(APP);
+});
+</script></body></html>
