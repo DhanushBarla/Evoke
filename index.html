@@ -5,11 +5,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#e1dfd7;--ac:#2f5d50;--acx:#fff;--bad:#c0392b;
---s1:#e8eefc;--s2:#fff1d6;--s3:#dcf3e3;--s4:#fbe1de;--s5:#ebe9e3}
+--s1:#e8eefc;--s2:#fff1d6;--s3:#dcf3e3;--s4:#fbe1de;--s5:#ebe9e3;
+--c1:#257de0;--c2:#f2a600;--c3:#008a17;--c4:#ec4647;--c5:#9a9890;--grid:#ecebe5;--axis:#c9c7bf;--good:#0aac23;--warn:#b77900}
 @media(prefers-color-scheme:dark){:root{--bg:#171815;--card:#222320;--tx:#ecebe6;--mut:#a09f97;--bd:#363730;--ac:#7fc2ae;--acx:#10211c;--bad:#ef8a7e;
---s1:#26324f;--s2:#4a3d1c;--s3:#1f4029;--s4:#4d2623;--s5:#383832}}
+--s1:#26324f;--s2:#4a3d1c;--s3:#1f4029;--s4:#4d2623;--s5:#383832;
+--c1:#338ced;--c2:#d28e05;--c3:#0aac23;--c4:#eb6263;--c5:#77766e;--grid:#2e2f29;--axis:#4a4b44;--good:#53c556;--warn:#fbb315}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
-.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 12px}
+.wrap{max-width:1480px;margin:0 auto;padding:20px 16px 60px}h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 12px}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
 input,select,button,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-width:0}
@@ -33,6 +35,75 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:6px}
 .chip button{border:0;padding:0 6px;background:none;color:var(--mut)}
 #auth{max-width:380px;margin:60px auto}#auth input{width:100%;margin-bottom:10px}
 .err{color:var(--bad);font-size:13px;margin-top:8px}
+/* ---- dashboard ---- */
+.dbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.dbar h2{margin:0;font-size:18px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.live.on i{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}
+.kpi .k{font-size:13px;color:var(--mut)}.kpi .v{font-size:28px;font-weight:650;line-height:1.2;margin:4px 0 2px}
+.kpi .d{font-size:12.5px;color:var(--mut)}
+.dgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.dgrid>.card{margin:0;min-width:0;grid-column:span 12}
+@media(min-width:760px){.dgrid>.card{grid-column:span 6}.dgrid>.p-dept{grid-column:span 12}}
+/* Laptop and larger: the whole dashboard fits on one screen; long panels scroll inside */
+#vDash.fit .kpis{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-bottom:10px}
+#vDash.fit .kpi{padding:9px 14px}#vDash.fit .kpi .v{font-size:24px;margin:1px 0}
+#vDash.fit .kpi .k,#vDash.fit .kpi .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vDash.fit .dgrid{grid-template-rows:minmax(0,1.1fr) minmax(0,1fr);gap:10px}
+#vDash.fit .cbody{scrollbar-width:thin}#vDash.fit .stack.mini{min-width:60px}
+#vDash.fit .p-dept .chead .sub{display:none}#vDash.fit .dt td,#vDash.fit .dt th{padding-left:6px;padding-right:6px}
+#vDash.fit .p-roles .trk{min-width:50px}
+@media(max-width:1450px){#vDash.fit .mixc{display:none}}#vDash.fit .lgi{font-size:13px}
+#vDash.fit .dgrid>.card{display:flex;flex-direction:column;overflow:hidden;padding:10px 14px}
+#vDash.fit .chead{margin-bottom:6px}#vDash.fit .chead h2{font-size:15px}
+#vDash.fit .cbody{flex:1;min-height:0;overflow:auto}
+#vDash.fit #dTrend{display:flex;flex-direction:column}#vDash.fit .cols{flex:1;height:auto;min-height:60px}
+#vDash.fit .stack:not(.mini){height:20px}#vDash.fit .lg{margin-top:8px;gap:0}#vDash.fit .lgi{padding:4px 6px}
+#vDash.fit .dt{font-size:13px}#vDash.fit .dt td{padding:5px 8px}#vDash.fit .dt th{padding:4px 8px}
+#vDash.fit .dt thead th{position:sticky;top:0;background:var(--card);z-index:1}
+#vDash.fit .feed li,#vDash.fit .attn li{padding:5px 0;font-size:13px}
+#vDash.fit .hb{grid-template-columns:minmax(0,1.3fr) 1fr 20px;gap:5px 8px;font-size:13px}
+#vDash.fit .p-pipe{grid-column:span 3}#vDash.fit .p-dept{grid-column:span 6}#vDash.fit .p-attn{grid-column:span 3}
+#vDash.fit .p-roles{grid-column:span 4}#vDash.fit .p-act{grid-column:span 3}#vDash.fit .p-trend{grid-column:span 2}#vDash.fit .p-titles{grid-column:span 3}
+#vDash.fit.nohr .p-act{grid-column:span 5}#vDash.fit.nohr .p-trend{grid-column:span 3}#vDash.fit.nohr .p-titles{grid-column:span 4}
+#vDash.fit .p-trend h2{white-space:nowrap}#vDash.fit .p-trend .chead{flex-wrap:wrap}
+#vDash.fit~#tabs{margin-top:16px!important}
+header{margin-bottom:10px!important}.dbar{margin-bottom:10px!important}
+.chead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}.chead h2{margin:0}
+.stack{display:flex;gap:2px;height:28px;border-radius:6px;overflow:hidden}
+.stack.mini{height:10px;border-radius:4px;min-width:110px}
+.stack>span{min-width:3px}.stack.empty{background:var(--grid)}
+.lg{display:grid;gap:2px;margin-top:14px}
+.lgi{display:grid;grid-template-columns:12px 1fr auto 52px;gap:10px;align-items:center;border:0;background:none;border-radius:6px;padding:6px 8px;text-align:left;width:100%}
+.lgi:hover,.lgi:focus-visible{background:var(--grid)}
+.lgi .n,.num{font-variant-numeric:tabular-nums;text-align:right}.lgi .pc{color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.tblwrap{overflow-x:auto}
+.dt{width:100%;border-collapse:collapse;font-size:14px}
+.dt th{font-size:12px;font-weight:600;color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--axis);white-space:nowrap}
+.dt th.num{text-align:right}.dt td{padding:9px 8px;border-top:1px solid var(--grid);white-space:nowrap}
+.dt tbody tr{cursor:pointer}.dt tbody tr:hover{background:var(--grid)}
+.dt tfoot td{font-weight:650;border-top:1px solid var(--axis)}
+.trk{height:8px;background:var(--grid);border-radius:4px;overflow:hidden;min-width:70px}
+.trk>i{display:block;height:100%;background:var(--c1);border-radius:4px}
+.trk.full>i{background:var(--c3)}
+.feed{list-style:none;margin:0;padding:0}.feed li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--grid);font-size:14px}
+.feed li:first-child{border-top:0}.feed .t{margin-left:auto;color:var(--mut);font-size:12.5px;white-space:nowrap}
+.cols{display:flex;align-items:flex-end;gap:4px;height:130px;border-bottom:1px solid var(--axis);position:relative}
+.cols>div{flex:1;height:100%;display:flex;align-items:flex-end;cursor:default}
+.cols>div>i{display:block;width:100%;background:var(--c1);border-radius:4px 4px 0 0}
+.cols>div:hover>i,.cols>div:focus-visible>i{filter:brightness(1.15)}
+.xax{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px}
+.hb{display:grid;grid-template-columns:minmax(0,1fr) 2fr 32px;gap:6px 10px;align-items:center;font-size:14px}
+.hb .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attn{list-style:none;margin:0;padding:0}.attn li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--grid);font-size:14px}
+.attn li:first-child{border-top:0}.attn .ic{font-weight:700;width:18px;text-align:center}
+.attn .w .ic{color:var(--warn)}.attn .g .ic{color:var(--good)}.attn .b .ic{color:var(--bad)}
+a.more,button.link{background:none;border:0;padding:0;color:var(--ac);font-size:13px;cursor:pointer}
+#tip{position:fixed;pointer-events:none;background:var(--tx);color:var(--bg);font-size:12.5px;padding:6px 9px;border-radius:6px;z-index:10;white-space:nowrap}
 </style></head><body><div class="wrap">
 
 <!-- Supabase URL and key live in config.js -->
@@ -51,10 +122,33 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:6px}
 <div id="app" hidden>
 <header>
   <div><h1>Hiring Prospects</h1><div class="sub" id="who"></div></div>
-  <div class="row"><div class="tabs" id="tabs" hidden>
-    <button data-v="hr" class="on">Prospects</button><button data-v="roles">Open roles</button><button data-v="users">Team access</button><button data-v="audit">Audit log</button></div>
-    <button id="out">Sign out</button></div>
+  <button id="out">Sign out</button>
 </header>
+
+<div id="vDash">
+  <div class="dbar">
+    <div><div class="sub" id="dScope"></div></div>
+    <div class="acts"><select id="dDept" aria-label="Dashboard department"></select>
+      <span class="live" id="live"><i></i><span id="liveTx">Connecting…</span></span>
+      <span class="sub" id="dUpd"></span><button class="sm" id="dRefresh">Refresh</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="dgrid" id="dgrid">
+    <div class="card p-pipe"><div class="chead"><h2>Pipeline by status</h2></div><div class="cbody" id="dPipe"></div></div>
+    <div class="card p-dept"><div class="chead"><h2>Departments</h2><span class="sub">Select a row to focus</span></div>
+      <div class="tblwrap cbody"><table class="dt" id="dDeptT"></table></div></div>
+    <div class="card p-attn"><div class="chead"><h2>Needs attention</h2></div><ul class="attn cbody" id="dAttn"></ul></div>
+    <div class="card p-roles hrOnly"><div class="chead"><h2>Open roles progress</h2><button class="link" id="dAllRoles">All roles →</button></div>
+      <div class="tblwrap cbody"><table class="dt" id="dRolesT"></table></div></div>
+    <div class="card p-act"><div class="chead"><h2>Recent activity</h2></div><ul class="feed cbody" id="dAct"></ul></div>
+    <div class="card p-trend"><div class="chead"><h2>Status changes, 14 days</h2><span class="sub" id="dTrendSum"></span></div><div class="cbody" id="dTrend"></div></div>
+    <div class="card p-titles"><div class="chead"><h2>By job title</h2></div><div class="cbody" id="dTitles"></div></div>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<div class="tabs" id="tabs" style="margin:22px 0 14px">
+  <button data-v="hr" class="on">Prospects</button><button data-v="roles" class="hrOnly">Open roles</button><button data-v="users" class="hrOnly">Team access</button><button data-v="audit" class="hrOnly">Audit log</button></div>
 
 <div id="vProspects">
   <div class="card" id="addCard" hidden><h2 id="addTitle">Add prospect</h2>
@@ -149,7 +243,7 @@ $("out").onclick=()=>sb.auth.signOut();
 // Supabase advises not calling Supabase inside this callback directly, so defer it.
 // Token refreshes and tab refocus fire here too; only (re)start when the signed-in user changes.
 sb.auth.onAuthStateChange((_e,s)=>setTimeout(()=>{
-  if(!s){bootedFor=null;me=null;show(false);return}
+  if(!s){bootedFor=null;me=null;stopLive();show(false);return}
   if(bootedFor===s.user.id)return;
   bootedFor=s.user.id;boot(s.user);
 },0));
@@ -160,10 +254,11 @@ async function boot(u){
   if(error){alert("Could not load your profile: "+error.message);bootedFor=null;await sb.auth.signOut();return}
   me=data;show(true);cancelEdit();
   $("who").textContent=`${me.full_name||u.email} · ${isHR()?"HR":"Department: "+(me.department||"not assigned yet")}`;
-  $("tabs").hidden=!isHR();$("addCard").hidden=!isHR();
-  cancelRoleEdit();roles=[];$("roleList").innerHTML="";
+  document.querySelectorAll(".hrOnly").forEach(el=>el.hidden=!isHR());$("addCard").hidden=!isHR();
+  cancelRoleEdit();roles=[];$("roleList").innerHTML="";$("dDept").value="";
   setTab("hr");await loadDepts();await load();
-  if(isHR())loadRoles(); // fills the role suggestions in "Add prospect"
+  if(isHR())await loadRoles(); // also fills the role suggestions in "Add prospect"
+  stamp();startLive();
 }
 function setTab(v){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   $("vProspects").hidden=v!=="hr";$("vRoles").hidden=v!=="roles";$("vUsers").hidden=v!=="users";$("vAudit").hidden=v!=="audit";
@@ -204,7 +299,7 @@ async function load(){
     .select("*,status_history(status,from_status,changed_at,changed_by_name)")
     .order("created_at",{ascending:false}).order("id"));
   if(error){$("list").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
-  all=data;render();
+  all=data;render();renderDash();
 }
 function fill(sel,vals,label){const c=sel.value;sel.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join("");if(vals.includes(c))sel.value=c}
 fill($("fStatus"),STATUSES,"All statuses");
@@ -292,7 +387,7 @@ function roleError(err){
 async function loadRoles(){
   const {data,error}=await fetchAll(()=>sb.from("job_openings").select("*").order("created_at",{ascending:false}).order("id"));
   if(error){roles=[];$("rList").innerHTML=`<div class="empty">${esc(roleError(error))}</div>`;$("rStats").innerHTML="";return}
-  roles=data;renderRoles();
+  roles=data;renderRoles();renderDash();
   $("roleList").innerHTML=[...new Set(roles.filter(r=>r.status==="Open").map(r=>r.title))].sort().map(t=>`<option value="${esc(t)}">`).join("");
 }
 function renderRoles(){
@@ -357,6 +452,180 @@ $("rSave").onclick=async()=>{
   if(!data.length){m.textContent="Not saved. The role may have been removed.";cancelRoleEdit();await loadRoles();return}
   m.textContent=rEditId?"Saved ✓":"Role opened ✓";cancelRoleEdit();await loadRoles();
 };
+
+// ---- Dashboard ----
+const DAY=864e5,DC=["c1","c2","c3","c4","c5"];
+const scol=s=>`var(--${DC[STATUSES.indexOf(s)]||"c5"})`;
+const ms=i=>Date.parse(i);
+const pct=(a,b)=>b?Math.round(a*100/b):0;
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+function ago(i){const s=Math.max(0,(Date.now()-ms(i))/1000);
+  if(s<60)return "just now";if(s<3600)return Math.floor(s/60)+" min ago";if(s<86400)return Math.floor(s/3600)+" h ago";
+  const d=Math.floor(s/86400);return d<30?plural(d,"day")+" ago":new Date(i).toLocaleDateString([], {dateStyle:"medium"})}
+// When the candidate last changed status (or was added)
+const lastChange=p=>Math.max(ms(p.created_at),...(p.status_history||[]).map(h=>ms(h.changed_at)));
+const countBy=(list,key)=>list.reduce((m,x)=>(m[x[key]]=(m[x[key]]||0)+1,m),{});
+// Candidates for an open role: same department and same job title
+const roleCands=r=>all.filter(p=>p.department===r.department&&same(p.role,r.title));
+const roleFill=r=>Math.min(r.positions,roleCands(r).filter(p=>p.status==="Selected").length);
+function stackBar(counts,total,cls,label){
+  if(!total)return `<div class="stack ${cls} empty" role="img" aria-label="No candidates"></div>`;
+  return `<div class="stack ${cls}" role="img" aria-label="${esc(label)}: ${esc(STATUSES.map(s=>`${s} ${counts[s]||0}`).join(", "))}">`+
+    STATUSES.filter(s=>counts[s]).map(s=>`<span style="flex:${counts[s]};background:${scol(s)}" data-tip="${esc(`${s}: ${counts[s]} (${pct(counts[s],total)}%)`)}"></span>`).join("")+"</div>";
+}
+
+function renderDash(){
+  if(!me)return;
+  const deptList=isHR()?depts:[...new Set(all.map(p=>p.department))].sort();
+  fill($("dDept"),deptList,"All departments");$("dDept").hidden=!isHR()&&deptList.length<2;
+  const d=$("dDept").value;
+  const P=d?all.filter(p=>p.department===d):all;
+  const R=isHR()?(d?roles.filter(r=>r.department===d):roles):[];
+  const openR=R.filter(r=>r.status==="Open");
+  const c=countBy(P,"status"),n=s=>c[s]||0,now=Date.now();
+  $("dScope").textContent=d?`Showing ${d} only`:isHR()?"All departments":`Your department${deptList.length===1?": "+deptList[0]:"s"}`;
+
+  // KPI tiles
+  const newWeek=P.filter(p=>now-ms(p.created_at)<7*DAY).length;
+  const active=n("Screening")+n("Interview Scheduled")+n("On Hold");
+  const decided=n("Selected")+n("Rejected");
+  const ivWeek=P.filter(p=>p.status==="Interview Scheduled"&&(p.status_history||[]).some(h=>h.status==="Interview Scheduled"&&now-ms(h.changed_at)<7*DAY)).length;
+  const posTotal=openR.reduce((a,r)=>a+r.positions,0),posFilled=openR.reduce((a,r)=>a+roleFill(r),0);
+  const k=(label,val,sub)=>`<div class="kpi"><div class="k">${label}</div><div class="v">${val}</div><div class="d">${sub}</div></div>`;
+  $("kpis").innerHTML=[
+    k("Total candidates",P.length,`${newWeek} added in the last 7 days`),
+    k("Active pipeline",active,`${pct(active,P.length)}% of candidates still in progress`),
+    k("Interviews scheduled",n("Interview Scheduled"),`${ivWeek} moved to interview this week`),
+    k("Selected",n("Selected"),decided?`${pct(n("Selected"),decided)}% selection rate (of decided)`:"No decisions yet"),
+    isHR()?k("Open roles",openR.length,`${plural(posTotal,"position")} across ${plural(new Set(openR.map(r=>r.department)).size,"department")}`):"",
+    isHR()?k("Positions to fill",posTotal-posFilled,posTotal?`${pct(posFilled,posTotal)}% of open positions filled`:"No open positions"):""
+  ].join("");
+
+  // Pipeline by status
+  $("dPipe").innerHTML=stackBar(c,P.length,"","Candidates by status")+`<div class="lg">`+
+    STATUSES.map(s=>`<button class="lgi" data-st="${esc(s)}"><span class="sw" style="background:${scol(s)}"></span><span>${esc(s)}</span><span class="n">${n(s)}</span><span class="pc">${pct(n(s),P.length)}%</span></button>`).join("")+
+    `</div>`;
+
+  // Department table
+  const rows=(d?[d]:deptList).map(dep=>{
+    const ps=all.filter(p=>p.department===dep),cc=countBy(ps,"status");
+    const ro=isHR()?roles.filter(r=>r.department===dep&&r.status==="Open"):[];
+    const pos=ro.reduce((a,r)=>a+r.positions,0),left=pos-ro.reduce((a,r)=>a+roleFill(r),0);
+    return {dep,ps,cc,ro:ro.length,left};
+  });
+  const roleCols=isHR()?`<th class="num">Roles</th><th class="num">To fill</th>`:"";
+  const line=(name,ps,cc,ro,left,attrs)=>`<tr ${attrs}><td><b>${esc(name)}</b></td><td class="num">${ps}</td><td class="mixc">${stackBar(cc,ps,"mini",name)}</td>`+
+    STATUSES.map(s=>`<td class="num">${cc[s]||0}</td>`).join("")+(isHR()?`<td class="num">${ro}</td><td class="num">${left}</td>`:"")+"</tr>";
+  const tot=rows.reduce((t,r)=>{t.ps+=r.ps.length;t.ro+=r.ro;t.left+=r.left;STATUSES.forEach(s=>t.cc[s]=(t.cc[s]||0)+(r.cc[s]||0));return t},{ps:0,ro:0,left:0,cc:{}});
+  $("dDeptT").innerHTML=rows.length?`<thead><tr><th>Department</th><th class="num">Total</th><th class="mixc">Mix</th>${STATUSES.map(s=>`<th class="num" title="${esc(s)}">${esc(s==="Interview Scheduled"?"Interview":s)}</th>`).join("")}${roleCols}</tr></thead><tbody>`+
+    rows.map(r=>line(r.dep,r.ps.length,r.cc,r.ro,r.left,`data-dept="${esc(r.dep)}" tabindex="0" title="${d?"Show all departments":"Focus on "+esc(r.dep)}"`)).join("")+"</tbody>"+
+    (rows.length>1?`<tfoot>${line("Total",tot.ps,tot.cc,tot.ro,tot.left,"")}</tfoot>`:"")
+    :`<tbody><tr><td class="empty">No departments yet.</td></tr></tbody>`;
+
+  // Open roles progress (oldest first, they need the most attention)
+  if(isHR()){
+    const list=openR.slice().sort((a,b)=>ms(a.created_at)-ms(b.created_at));
+    $("dRolesT").innerHTML=list.length?`<thead><tr><th>Role</th><th class="num">Open for</th><th class="num" title="Candidates">Cand.</th><th class="num" title="Candidates still in progress">Active</th><th>Filled</th></tr></thead><tbody>`+
+      list.map(r=>{const cs=roleCands(r),f=roleFill(r),act=cs.filter(p=>["Screening","Interview Scheduled","On Hold"].includes(p.status)).length;
+        return `<tr data-role="${esc(r.id)}" tabindex="0" title="Open in Open roles"><td><b>${esc(r.title)}</b><br><span class="meta">${esc(r.department)}${r.location?" · "+esc(r.location):""}</span></td>
+        <td class="num">${plural(Math.floor((now-ms(r.created_at))/DAY),"day")}</td><td class="num">${cs.length}</td><td class="num">${act}</td>
+        <td><div class="trk${f>=r.positions?" full":""}" data-tip="${esc(`${f} of ${r.positions} filled`)}"><i style="width:${pct(f,r.positions)}%"></i></div><span class="meta">${f} / ${r.positions}</span></td></tr>`}).join("")+"</tbody>"
+      :`<tbody><tr><td class="empty">${roles.length?"No open roles"+(d?" in "+esc(d):"")+".":"No roles yet, or open_roles.sql hasn't been run."}</td></tr></tbody>`;
+  }
+
+  // Recent activity
+  const ev=P.flatMap(p=>(p.status_history||[]).map(h=>({...h,p}))).sort((a,b)=>ms(b.changed_at)-ms(a.changed_at));
+  $("dAct").innerHTML=ev.length?ev.slice(0,10).map(e=>`<li><span class="sw" style="background:${scol(e.status)};margin-top:5px;flex:none"></span>
+    <div><b>${esc(e.p.name)}</b> ${e.from_status?`${esc(e.from_status)} → <b>${esc(e.status)}</b>`:`added as <b>${esc(e.status)}</b>`}
+    <div class="meta">${esc(e.p.role)} · ${esc(e.p.department)} · by ${esc(e.changed_by_name||"Unknown")}</div></div>
+    <span class="t" title="${esc(fmt(e.changed_at))}">${esc(ago(e.changed_at))}</span></li>`).join(""):`<li class="sub">No activity yet.</li>`;
+
+  // Status changes per day, last 14 days
+  const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-13);
+  const days=Array.from({length:14},(_,i)=>{const t=new Date(start);t.setDate(t.getDate()+i);return {t,n:0}});
+  ev.forEach(e=>{const i=Math.floor((ms(e.changed_at)-start)/DAY);if(i>=0&&i<14)days[i].n++});
+  const peak=Math.max(...days.map(x=>x.n)),max=Math.max(1,peak),dl=t=>t.toLocaleDateString([], {day:"numeric",month:"short"});
+  const sum=days.reduce((a,x)=>a+x.n,0);
+  $("dTrendSum").textContent=`${sum} total · peak ${peak} / day`;
+  $("dTrend").innerHTML=`<div class="cols" role="img" aria-label="Status changes per day for the last 14 days, ${sum} in total">`+
+    days.map(x=>`<div tabindex="0" data-tip="${esc(`${dl(x.t)}: ${plural(x.n,"change")}`)}"><i style="height:${x.n?Math.max(3,x.n*100/max):0}%"></i></div>`).join("")+
+    `</div><div class="xax"><span>${dl(days[0].t)}</span><span>${dl(days[7].t)}</span><span>Today</span></div>`;
+
+  // Candidates by job title (top 8)
+  const titles=Object.entries(countBy(P,"role")).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,8);
+  const tmax=Math.max(1,...titles.map(t=>t[1]));
+  $("dTitles").innerHTML=titles.length?`<div class="hb">`+titles.map(([t,v])=>`<span class="lab" title="${esc(t)}">${esc(t)}</span>
+    <div class="trk" data-tip="${esc(`${t}: ${plural(v,"candidate")}`)}"><i style="width:${v*100/tmax}%"></i></div><span class="num">${v}</span>`).join("")+`</div>`
+    :`<div class="empty">No candidates yet.</div>`;
+
+  // Needs attention
+  const items=[];
+  const stale=P.filter(p=>["Screening","On Hold"].includes(p.status)&&now-lastChange(p)>=14*DAY).sort((a,b)=>lastChange(a)-lastChange(b));
+  stale.slice(0,5).forEach(p=>items.push(["w","!",`<b>${esc(p.name)}</b> has been in ${esc(p.status)} for ${plural(Math.floor((now-lastChange(p))/DAY),"day")}`,`${esc(p.role)} · ${esc(p.department)}`]));
+  if(stale.length>5)items.push(["w","!",`${stale.length-5} more candidates waiting 14+ days`,""]);
+  if(isHR()){
+    openR.filter(r=>roleFill(r)>=r.positions).forEach(r=>items.push(["g","✓",`<b>${esc(r.title)}</b> is fully filled. Consider closing it.`,`${esc(r.department)} · ${r.positions} of ${r.positions} selected`]));
+    openR.filter(r=>!roleCands(r).some(p=>p.status!=="Rejected")&&now-ms(r.created_at)>=14*DAY)
+      .forEach(r=>items.push(["b","×",`<b>${esc(r.title)}</b> has no active candidates`,`${esc(r.department)} · open for ${plural(Math.floor((now-ms(r.created_at))/DAY),"day")}`]));
+  }
+  $("dAttn").innerHTML=items.length?items.map(([cl,ic,t,m])=>`<li class="${cl}"><span class="ic" aria-hidden="true">${ic}</span><div>${t}${m?`<div class="meta">${m}</div>`:""}</div></li>`).join("")
+    :`<li class="g"><span class="ic" aria-hidden="true">✓</span><div>Nothing needs attention right now.</div></li>`;
+  fitDash();
+}
+$("dDept").addEventListener("input",renderDash);
+// On a laptop or bigger screen, size the panels so the whole dashboard fits in one screen
+function fitDash(){
+  const v=$("vDash"),g=$("dgrid"),fit=innerWidth>=1100&&innerHeight>=560;
+  v.classList.toggle("fit",fit);v.classList.toggle("nohr",!isHR());
+  g.style.height=fit?Math.max(360,innerHeight-(g.getBoundingClientRect().top+scrollY)-14)+"px":"";
+}
+addEventListener("resize",fitDash);
+// Drill down: a status opens Prospects with that filter; a department focuses the dashboard
+$("dPipe").addEventListener("click",e=>{const b=e.target.closest(".lgi");if(!b)return;
+  setTab("hr");render();$("fDept").value=$("dDept").value;$("fStatus").value=b.dataset.st;$("q").value="";$("fRole").value="";render();toSections()});
+const toSections=()=>$("tabs").scrollIntoView({behavior:"smooth",block:"start"});
+function pickRow(e){const tr=e.target.closest("tr");if(!tr)return;
+  if(tr.dataset.dept){$("dDept").value=$("dDept").value===tr.dataset.dept?"":tr.dataset.dept;renderDash()}
+  if(tr.dataset.role){const r=roles.find(x=>x.id===tr.dataset.role);setTab("roles");if(r){$("rStatusF").value="Open";$("rDeptF").value=r.department;$("rq").value=r.title;renderRoles()}toSections()}}
+["dDeptT","dRolesT"].forEach(id=>{$(id).addEventListener("click",pickRow);$(id).addEventListener("keydown",e=>{if(e.key==="Enter")pickRow(e)})});
+$("dAllRoles").onclick=()=>{setTab("roles");toSections()};
+
+// Hover/focus tooltips for chart marks
+function tipShow(e){const t=e.target.closest?.("[data-tip]");const tip=$("tip");
+  if(!t){tip.hidden=true;return}
+  tip.textContent=t.dataset.tip;tip.hidden=false;
+  const r=t.getBoundingClientRect(),w=tip.offsetWidth;
+  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";tip.style.top=Math.max(8,r.top-tip.offsetHeight-8)+"px"}
+$("vDash").addEventListener("mouseover",tipShow);$("vDash").addEventListener("focusin",tipShow);
+$("vDash").addEventListener("mouseleave",()=>$("tip").hidden=true);$("vDash").addEventListener("focusout",()=>$("tip").hidden=true);
+
+// ---- Live updates ----
+// Supabase Realtime pushes changes as they happen (needs realtime.sql once); a 30-second refresh is the backup.
+let chans=[],poll=null,refreshT=null,busy=false,again=false;
+function setLive(on){$("live").classList.toggle("on",on);$("liveTx").textContent=on?"Live":"Auto-refresh every 30 s"}
+function stamp(){$("dUpd").textContent="Updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+function startLive(){
+  stopLive();setLive(false);
+  const ok=new Set();
+  for(const t of ["prospects","status_history","job_openings","departments"]){
+    if(t==="job_openings"&&!isHR())continue;
+    const ch=sb.channel("live-"+t).on("postgres_changes",{event:"*",schema:"public",table:t},queueRefresh)
+      .subscribe(st=>{if(st==="SUBSCRIBED")ok.add(t);else ok.delete(t);setLive(ok.size>0)});
+    chans.push(ch);
+  }
+  poll=setInterval(()=>{if(!document.hidden)refreshAll()},30000);
+}
+function stopLive(){chans.forEach(c=>sb.removeChannel(c));chans=[];clearInterval(poll);clearTimeout(refreshT)}
+function queueRefresh(){clearTimeout(refreshT);refreshT=setTimeout(refreshAll,400)}
+async function refreshAll(){
+  if(!me)return;
+  if(busy){again=true;return}
+  busy=true;
+  try{await loadDepts();await load();if(isHR())await loadRoles();stamp()}
+  finally{busy=false;if(again){again=false;queueRefresh()}}
+}
+$("dRefresh").onclick=refreshAll;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me)refreshAll()});
 
 // ---- HR: team access ----
 async function loadUsers(){
