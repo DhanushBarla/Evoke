@@ -294,6 +294,7 @@ details summary:hover{color:var(--tx)}
       <select id="f_dept" aria-label="Department"></select>
       <input id="f_exp" type="number" min="0" max="60" step="0.5" placeholder="Experience (years)" aria-label="Experience in years">
       <input id="f_link" type="url" placeholder="Resume link (https://…)" aria-label="Resume link">
+      <select id="f_src" aria-label="Source of candidate"><option value="Not specified">Source: Not specified</option><option>Naukri</option><option>LinkedIn</option><option>Referral</option><option>Campus Drive</option><option>Consultancy</option></select>
       <div class="acts"><button class="pri" id="addBtn">Add prospect</button><button id="cancelEdit" hidden>Cancel</button></div></div>
     <div class="sub" id="addMsg" style="margin-top:8px"></div></div>
   <div class="card"><div class="stats" id="stats"></div>
@@ -362,6 +363,7 @@ function friendly(err){
   if(err?.code==="23503")return "That department doesn't exist, or it is still used by prospects.";
   if(err?.code==="23514")return "Some values aren't allowed. Experience must be 0–60 and the resume link must start with http(s)://.";
   if(/Database error saving new user/i.test(m))return "Sign-up failed. Use your company email address.";
+  if(/source/i.test(m)&&(err?.code==="PGRST204"||err?.code==="42703"||err?.code==="42501"))return "The Source of candidate field isn't set up yet. Run candidate_source.sql in Supabase.";
   return m;
 }
 
@@ -460,10 +462,11 @@ function render(){
     const h=(p.status_history||[]).slice().sort((a,b)=>b.changed_at.localeCompare(a.changed_at));
     const link=/^https?:\/\//i.test(p.resume_url||"")?`<a href="${esc(p.resume_url)}" target="_blank" rel="noopener noreferrer">Resume ↗</a>`:'<span class="meta">No resume link</span>';
     const hrBtns=isHR()?`<button class="sm edit">Edit</button><button class="sm danger del">Delete</button>`:"";
+    const src=`<span class="meta"> · Source: ${esc(p.source||"Not specified")}</span>`;
     return `<div class="pr" data-id="${esc(p.id)}" data-status="${esc(p.status)}"><div class="row"><div class="who2">${av(p.name)}<div><b>${esc(p.name)}</b>
-      <span class="meta">· ${esc(p.role)} · ${esc(p.department)} · ${esc(p.experience)} yrs</span><br>${link}</div></div>
+      <span class="meta">· ${esc(p.role)} · ${esc(p.department)} · ${esc(p.experience)} yrs</span><br>${link}${src}</div></div>
       <div class="acts">${pill(p.status)}<select class="stSel" aria-label="Status of ${esc(p.name)}">${STATUSES.map(x=>`<option ${x===p.status?"selected":""}>${x}</option>`).join("")}</select>${hrBtns}</div></div>
-      <details><summary>Status history (${h.length})</summary><ul class="hist">${h.map(x=>`<li>${x.from_status?esc(x.from_status)+" → ":""}${esc(x.status)} — ${esc(x.changed_by_name||"Unknown")}, ${esc(fmt(x.changed_at))}</li>`).join("")}</ul></details></div>`}).join("");
+      <details><summary>Status history (${h.length})</summary><div class="meta" style="margin-top:8px">Source of candidate: <b>${esc(p.source||"Not specified")}</b></div><ul class="hist">${h.map(x=>`<li>${x.from_status?esc(x.from_status)+" → ":""}${esc(x.status)} — ${esc(x.changed_by_name||"Unknown")}, ${esc(fmt(x.changed_at))}</li>`).join("")}</ul></details></div>`}).join("");
 }
 ["q","fDept","fRole","fStatus"].forEach(i=>$(i).addEventListener("input",render));
 
@@ -495,13 +498,14 @@ const FIELDS=["f_name","f_role","f_dept","f_exp","f_link"];
 function startEdit(p){
   editId=p.id;
   $("f_name").value=p.name;$("f_role").value=p.role;$("f_dept").value=p.department;
-  $("f_exp").value=p.experience;$("f_link").value=p.resume_url||"";
+  $("f_exp").value=p.experience;$("f_link").value=p.resume_url||"";$("f_src").value=p.source||"Not specified";
+  if(!$("f_src").value)$("f_src").value="Not specified";
   $("addTitle").textContent=`Edit prospect: ${p.name}`;$("addBtn").textContent="Save changes";
   $("cancelEdit").hidden=false;$("addMsg").textContent="";
   $("addCard").scrollIntoView({behavior:"smooth",block:"start"});$("f_name").focus();
 }
 function cancelEdit(){
-  editId=null;FIELDS.forEach(k=>$(k).value="");
+  editId=null;FIELDS.forEach(k=>$(k).value="");$("f_src").value="Not specified";
   $("addTitle").textContent="Add prospect";$("addBtn").textContent="Add prospect";$("cancelEdit").hidden=true;
 }
 $("cancelEdit").onclick=()=>{cancelEdit();$("addMsg").textContent=""};
@@ -511,7 +515,7 @@ $("addBtn").onclick=async()=>{
   const exp=v("f_exp")===""?0:Number(v("f_exp"));
   if(!(exp>=0&&exp<=60)){m.textContent="Experience must be between 0 and 60 years.";return}
   if(v("f_link")&&!/^https?:\/\//i.test(v("f_link"))){m.textContent="Resume link must start with http(s)://";return}
-  const rec={name:v("f_name"),role:v("f_role"),department:v("f_dept"),experience:exp,resume_url:v("f_link")||null};
+  const rec={name:v("f_name"),role:v("f_role"),department:v("f_dept"),experience:exp,resume_url:v("f_link")||null,source:$("f_src").value||"Not specified"};
   const {data,error}=editId
     ?await sb.from("prospects").update(rec).eq("id",editId).select("id")
     :await sb.from("prospects").insert(rec).select("id");
