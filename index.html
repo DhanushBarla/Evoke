@@ -133,7 +133,18 @@ details summary:hover{color:var(--tx)}
 /* ============ KPI + summary cards ============ */
 .ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;color:var(--mut);background:var(--card2)}
 .ico svg.i{width:17px;height:17px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media(max-width:640px){.kpis{grid-template-columns:1fr}}
+.kpi .kx{width:24px;height:24px;font-size:12px;margin:-4px -6px 0 -2px;flex:none}
+.kpi .top>div:first-child{min-width:0;flex:1}.kpi .top .ico{margin-left:auto}
+.kempty{grid-column:1/-1;border:1px dashed var(--bd2);border-radius:10px;padding:18px;text-align:center;color:var(--mut);font-size:13.5px}
+.kwrap{position:relative;display:inline-flex}
+.kmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:6;min-width:230px;background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:var(--shadow-lg);padding:8px}
+.kmh{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:4px 8px 6px}
+.kopt{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13.5px;cursor:pointer}
+.kopt:hover{background:var(--card2)}.kopt input{width:16px;height:16px;margin:0;accent-color:var(--ac)}
+.kopt.dis{color:var(--mut);cursor:not-allowed;opacity:.6}.kopt.dis:hover{background:none}
+.kmax{margin:6px 8px 2px;font-size:12.5px;color:var(--s3t,#b45309)}
 .kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;box-shadow:var(--shadow)}
 .kpi .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .kpi .k{font-size:13px;color:var(--mut);font-weight:500}
@@ -269,7 +280,10 @@ a.btn:hover{background:var(--card2);text-decoration:none}
 <div id="vDash">
   <div class="dbar">
     <div><div class="sub" id="dScope"></div></div>
-    <div class="acts"><select id="dDept" aria-label="Dashboard department"></select>
+    <div class="acts"><span class="kwrap" id="kWrap"><button class="sm" id="kAdd" aria-haspopup="true" aria-expanded="false" aria-controls="kMenu">Add+</button>
+        <div class="kmenu" id="kMenu" hidden><div class="kmh">Statistics blocks</div><div id="kMenuList"></div>
+          <div class="kmax" id="kMax" hidden>Maximum 3 widgets allowed</div></div></span>
+      <select id="dDept" aria-label="Dashboard department"></select>
       <span class="live" id="live"><i></i><span id="liveTx">Connecting…</span></span>
       <span class="sub" id="dUpd"></span><button class="sm" id="dRefresh"><svg class="i"><use href="#i-refresh"/></svg>Refresh</button></div>
   </div>
@@ -693,6 +707,35 @@ function stackBar(counts,total,cls,label){
     STATUSES.filter(s=>counts[s]).map(s=>`<span style="flex:${counts[s]};background:${scol(s)}" data-tip="${esc(`${s}: ${counts[s]} (${pct(counts[s],total)}%)`)}"></span>`).join("")+"</div>";
 }
 
+// ---- Statistics blocks: user picks up to 3, saved per user in this browser ----
+const KMAX=3,KDEF=["total","active","iv"];
+const KLIST=[["total","Total candidates"],["active","Active pipeline"],["iv","Interviews scheduled"],["sel","Selected"],["roles","Open roles",true]];
+const kOpts=()=>KLIST.filter(o=>!o[2]||isHR());
+const kKey=()=>"kpiSel:"+(me?.id||"");
+function kpiSel(){
+  const ok=new Set(kOpts().map(o=>o[0]));
+  let s=null;try{s=JSON.parse(localStorage.getItem(kKey()))}catch(e){}
+  if(!Array.isArray(s))s=KDEF; // first time: default 3 blocks
+  return s.filter((id,i)=>ok.has(id)&&s.indexOf(id)===i).slice(0,KMAX);
+}
+function setKpiSel(s){try{localStorage.setItem(kKey(),JSON.stringify(s))}catch(e){}renderDash()}
+function paintKpiMenu(){
+  const s=kpiSel(),full=s.length>=KMAX;
+  $("kMenuList").innerHTML=kOpts().map(([id,label])=>{const on=s.includes(id);
+    return `<label class="kopt${!on&&full?" dis":""}"><input type="checkbox" value="${id}" ${on?"checked":""} ${!on&&full?"disabled":""}>${label}</label>`}).join("");
+  $("kMax").hidden=!full;
+  $("kAdd").textContent=`Add+ (${s.length}/${KMAX})`;
+}
+$("kAdd").onclick=e=>{e.stopPropagation();const m=$("kMenu");m.hidden=!m.hidden;$("kAdd").setAttribute("aria-expanded",!m.hidden)};
+$("kMenuList").addEventListener("change",e=>{
+  const s=kpiSel(),id=e.target.value;
+  if(e.target.checked){if(s.length<KMAX&&!s.includes(id))s.push(id)}else s.splice(s.indexOf(id),1);
+  setKpiSel(s);
+});
+$("kpis").addEventListener("click",e=>{const b=e.target.closest(".kx");if(b)setKpiSel(kpiSel().filter(id=>id!==b.dataset.k))});
+document.addEventListener("click",e=>{if(!e.target.closest("#kWrap")){$("kMenu").hidden=true;$("kAdd").setAttribute("aria-expanded","false")}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("kMenu").hidden=true;$("kAdd").setAttribute("aria-expanded","false")}});
+
 function renderDash(){
   if(!me)return;
   const deptList=isHR()?depts:[...new Set(all.map(p=>p.department))].sort();
@@ -710,16 +753,20 @@ function renderDash(){
   const decided=n("Selected")+n("Rejected");
   const ivWeek=P.filter(p=>p.status==="Interview Scheduled"&&(p.status_history||[]).some(h=>h.status==="Interview Scheduled"&&now-ms(h.changed_at)<7*DAY)).length;
   const posTotal=openR.reduce((a,r)=>a+r.positions,0),posFilled=openR.reduce((a,r)=>a+roleFill(r),0);
-  const k=(label,val,sub,tone,icon)=>`<div class="kpi ${tone}"><div class="top"><div><div class="k">${label}</div><div class="v">${val}</div></div>
-    <span class="ico"><svg class="i"><use href="#i-${icon}"/></svg></span></div><div class="d">${sub}</div></div>`;
-  $("kpis").innerHTML=[
-    k("Total candidates",P.length,`${newWeek} added in the last 7 days`,"t1","users"),
-    k("Active pipeline",active,`${pct(active,P.length)}% of candidates still in progress`,"t2","activity"),
-    k("Interviews scheduled",n("Interview Scheduled"),`${ivWeek} moved to interview this week`,"t3","cal"),
-    k("Selected",n("Selected"),decided?`${pct(n("Selected"),decided)}% selection rate (of decided)`:"No decisions yet","t4","check"),
-    isHR()?k("Open roles",openR.length,`${plural(posTotal,"position")} across ${plural(new Set(openR.map(r=>r.department)).size,"department")}`,"t5","brief"):"",
-    isHR()?k("Positions to fill",posTotal-posFilled,posTotal?`${pct(posFilled,posTotal)}% of open positions filled`:"No open positions","t6","target"):""
-  ].join("");
+  const k=(id,label,val,sub,tone,icon)=>`<div class="kpi ${tone}" data-k="${id}"><div class="top"><div><div class="k">${label}</div><div class="v">${val}</div></div>
+    <span class="ico"><svg class="i"><use href="#i-${icon}"/></svg></span><button class="ib kx" data-k="${id}" aria-label="Remove ${label}" title="Remove">✕</button></div><div class="d" title="${sub}">${sub}</div></div>`;
+  const tiles={
+    total:()=>k("total","Total candidates",P.length,`${newWeek} added in the last 7 days`,"t1","users"),
+    active:()=>k("active","Active pipeline",active,`${pct(active,P.length)}% of candidates still in progress`,"t2","activity"),
+    iv:()=>k("iv","Interviews scheduled",n("Interview Scheduled"),`${ivWeek} moved to interview this week`,"t3","cal"),
+    sel:()=>k("sel","Selected",n("Selected"),decided?`${pct(n("Selected"),decided)}% selection rate (of decided)`:"No decisions yet","t4","check"),
+    // "Open roles" also carries what the old "Positions to fill" tile showed
+    roles:()=>k("roles","Open roles",openR.length,posTotal?`${plural(posTotal-posFilled,"position")} left to fill · ${pct(posFilled,posTotal)}% filled`:"No open positions","t5","brief")
+  };
+  const shown=kpiSel().filter(id=>tiles[id]);
+  $("kpis").innerHTML=shown.length?shown.map(id=>tiles[id]()).join(""):`<div class="kempty">No statistics selected. Use <b>Add+</b> to choose up to ${KMAX}.</div>`;
+  $("kpis").style.setProperty("--n",Math.max(shown.length,1));
+  paintKpiMenu();
 
   // Pipeline by status
   $("dPipe").innerHTML=stackBar(c,P.length,"","Candidates by status")+`<div class="lg">`+
