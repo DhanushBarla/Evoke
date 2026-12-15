@@ -133,8 +133,9 @@ details summary:hover{color:var(--tx)}
 /* ============ KPI + summary cards ============ */
 .ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;color:var(--mut);background:var(--card2)}
 .ico svg.i{width:17px;height:17px}
-.kpis{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px;margin-bottom:12px}
-@media(max-width:640px){.kpis{grid-template-columns:1fr}}
+/* cards share each row equally and wrap when they don't fit */
+.kpis{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.kpis>*{flex:1 1 200px;min-width:0}
 .kpi .kx{width:24px;height:24px;font-size:12px;margin:-4px -6px 0 -2px;flex:none}
 .kpi .top>div:first-child{min-width:0;flex:1}.kpi .top .ico{margin-left:auto}
 .kempty{grid-column:1/-1;border:1px dashed var(--bd2);border-radius:10px;padding:18px;text-align:center;color:var(--mut);font-size:13.5px}
@@ -152,8 +153,9 @@ details summary:hover{color:var(--tx)}
 .kpi .v{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:6px 0 4px;font-variant-numeric:tabular-nums}
 .kpi .d{font-size:12.5px;color:var(--mut)}
 .kpi .k,.kpi .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sgrid{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px}
-@media(max-width:640px){.sgrid{grid-template-columns:1fr}}
+/* panels: always 2 per row; an odd last panel takes the full row */
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.scard.wide{grid-column:1/-1}
 .scard.off{display:none!important}
 .scard .px{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;font-size:12px;color:var(--mut);margin:0 -6px 0 2px;cursor:pointer}
 .scard .px:hover,.scard .px:focus-visible{background:var(--card2);color:var(--tx)}
@@ -292,7 +294,7 @@ a.btn:hover{background:var(--card2);text-decoration:none}
   </div>
   <div class="kpis" id="kpis"></div>
   <!-- Simple summary cards; selecting a title opens its full details -->
-  <div class="kempty" id="pEmpty" hidden>No panels selected. Use <b>Add+</b> to choose up to 3.</div>
+  <div class="kempty" id="pEmpty" hidden>No panels selected. Use <b>Add+</b> to add some.</div>
   <div class="sgrid" id="sgrid">
     <button class="scard t1" data-d="pipe"><span class="st"><span class="ico"><svg class="i"><use href="#i-layers"/></svg></span>Pipeline by status<b>›</b><span class="px" role="button" tabindex="0" aria-label="Remove panel" title="Remove">✕</span></span><span class="sv" id="sPipe"></span></button>
     <button class="scard t2" data-d="dept"><span class="st"><span class="ico"><svg class="i"><use href="#i-grid"/></svg></span>Departments<b>›</b><span class="px" role="button" tabindex="0" aria-label="Remove panel" title="Remove">✕</span></span><span class="sv" id="sDept"></span></button>
@@ -711,42 +713,38 @@ function stackBar(counts,total,cls,label){
     STATUSES.filter(s=>counts[s]).map(s=>`<span style="flex:${counts[s]};background:${scol(s)}" data-tip="${esc(`${s}: ${counts[s]} (${pct(counts[s],total)}%)`)}"></span>`).join("")+"</div>";
 }
 
-// ---- Dashboard widgets: one Add+ list for statistics cards (max 3) and panels (max 3), saved per user in this browser ----
-const KMAX=3;
+// ---- Dashboard widgets: one Add+ list for statistics cards and panels (no limit), saved per user in this browser ----
 const WG={
-  k:{key:"kpiSel",max:3,label:"Statistics cards",msg:"Maximum 3 cards allowed",def:["total","active","iv"],
+  k:{key:"kpiSel",label:"Statistics cards",
      list:[["total","Total candidates"],["active","Active pipeline"],["iv","Interviews scheduled"],["sel","Selected"],["roles","Open roles",true]]},
-  p:{key:"panelSel",max:3,label:"Panels",msg:"Maximum 3 panels allowed",def:["pipe","dept","attn"],
+  p:{key:"panelSel",label:"Panels",
      list:[["pipe","Pipeline by status"],["dept","Departments"],["attn","Needs attention"],["roles","Open roles progress",true],["act","Recent activity"],["trend","Status changes, 14 days"],["titles","Candidates by job title"]]}
 };
 const wOpts=g=>WG[g].list.filter(o=>!o[2]||isHR());
 function wSel(g){
   const ok=new Set(wOpts(g).map(o=>o[0]));
   let s=null;try{s=JSON.parse(localStorage.getItem(WG[g].key+":"+(me?.id||"")))}catch(e){}
-  if(!Array.isArray(s))s=WG[g].def; // first time: the default set
-  return s.filter((id,i)=>ok.has(id)&&s.indexOf(id)===i).slice(0,WG[g].max);
+  if(!Array.isArray(s))s=wOpts(g).map(o=>o[0]); // first time: show every widget
+  return s.filter((id,i)=>ok.has(id)&&s.indexOf(id)===i);
 }
 function setWSel(g,s){try{localStorage.setItem(WG[g].key+":"+(me?.id||""),JSON.stringify(s))}catch(e){}renderDash()}
 const kpiSel=()=>wSel("k");
 function paintKpiMenu(){
-  $("kMenuList").innerHTML=Object.keys(WG).map(g=>{const s=wSel(g),full=s.length>=WG[g].max;
-    return `<div class="kmh"><span>${WG[g].label}</span><span>${s.length}/${WG[g].max}</span></div>`+
-      wOpts(g).map(([id,label])=>{const on=s.includes(id);
-        return `<label class="kopt${!on&&full?" dis":""}"><input type="checkbox" data-g="${g}" value="${id}" ${on?"checked":""} ${!on&&full?"disabled":""}>${label}</label>`}).join("")+
-      (full?`<div class="kmax">${WG[g].msg}</div>`:"")}).join('<div class="ksep"></div>');
+  $("kMenuList").innerHTML=Object.keys(WG).map(g=>{const s=wSel(g),o=wOpts(g);
+    return `<div class="kmh"><span>${WG[g].label}</span><span>${s.length} of ${o.length}</span></div>`+
+      o.map(([id,label])=>`<label class="kopt"><input type="checkbox" data-g="${g}" value="${id}" ${s.includes(id)?"checked":""}>${label}</label>`).join("")}).join('<div class="ksep"></div>');
 }
 function paintPanels(){
   const s=wSel("p");
-  document.querySelectorAll("#sgrid .scard").forEach(c=>c.classList.toggle("off",!s.includes(c.dataset.d)));
-  // show panels in the order they were picked
-  s.forEach((id,i)=>{const c=document.querySelector(`#sgrid .scard[data-d="${id}"]`);if(c)c.style.order=i});
-  $("sgrid").style.setProperty("--n",Math.max(s.length,1));
+  document.querySelectorAll("#sgrid .scard").forEach(c=>{c.classList.toggle("off",!s.includes(c.dataset.d));c.classList.remove("wide")});
+  // show panels in the order they were picked; with an odd count the last one takes the full row
+  s.forEach((id,i)=>{const c=document.querySelector(`#sgrid .scard[data-d="${id}"]`);if(c){c.style.order=i;if(i===s.length-1&&s.length%2)c.classList.add("wide")}});
   $("pEmpty").hidden=s.length>0;
 }
 $("kAdd").onclick=e=>{e.stopPropagation();const m=$("kMenu");m.hidden=!m.hidden;$("kAdd").setAttribute("aria-expanded",!m.hidden)};
 $("kMenuList").addEventListener("change",e=>{
   const g=e.target.dataset.g,s=wSel(g),id=e.target.value;
-  if(e.target.checked){if(s.length<WG[g].max&&!s.includes(id))s.push(id)}else s.splice(s.indexOf(id),1);
+  if(e.target.checked){if(!s.includes(id))s.push(id)}else s.splice(s.indexOf(id),1);
   setWSel(g,s);
 });
 $("kpis").addEventListener("click",e=>{const b=e.target.closest(".kx");if(b)setWSel("k",wSel("k").filter(id=>id!==b.dataset.k))});
@@ -785,8 +783,7 @@ function renderDash(){
     roles:()=>k("roles","Open roles",openR.length,posTotal?`${plural(posTotal-posFilled,"position")} left to fill · ${pct(posFilled,posTotal)}% filled`:"No open positions","t5","brief")
   };
   const shown=kpiSel().filter(id=>tiles[id]);
-  $("kpis").innerHTML=shown.length?shown.map(id=>tiles[id]()).join(""):`<div class="kempty">No statistics selected. Use <b>Add+</b> to choose up to ${KMAX}.</div>`;
-  $("kpis").style.setProperty("--n",Math.max(shown.length,1));
+  $("kpis").innerHTML=shown.length?shown.map(id=>tiles[id]()).join(""):`<div class="kempty">No statistics selected. Use <b>Add+</b> to add some.</div>`;
   paintKpiMenu();
 
   // Pipeline by status
