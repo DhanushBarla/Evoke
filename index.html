@@ -140,7 +140,8 @@ details summary:hover{color:var(--tx)}
 .kempty{grid-column:1/-1;border:1px dashed var(--bd2);border-radius:10px;padding:18px;text-align:center;color:var(--mut);font-size:13.5px}
 .kwrap{position:relative;display:inline-flex}
 .kmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:6;min-width:230px;background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:var(--shadow-lg);padding:8px}
-.kmh{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:4px 8px 6px}
+.kmh{display:flex;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:4px 8px 6px}
+.ksep{height:1px;background:var(--bd);margin:8px 0}#pEmpty{margin-bottom:12px}
 .kopt{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13.5px;cursor:pointer}
 .kopt:hover{background:var(--card2)}.kopt input{width:16px;height:16px;margin:0;accent-color:var(--ac)}
 .kopt.dis{color:var(--mut);cursor:not-allowed;opacity:.6}.kopt.dis:hover{background:none}
@@ -151,8 +152,11 @@ details summary:hover{color:var(--tx)}
 .kpi .v{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:6px 0 4px;font-variant-numeric:tabular-nums}
 .kpi .d{font-size:12.5px;color:var(--mut)}
 .kpi .k,.kpi .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-@media(min-width:1000px){.sgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.sgrid.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sgrid{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px}
+@media(max-width:640px){.sgrid{grid-template-columns:1fr}}
+.scard.off{display:none!important}
+.scard .px{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;font-size:12px;color:var(--mut);margin:0 -6px 0 2px;cursor:pointer}
+.scard .px:hover,.scard .px:focus-visible{background:var(--card2);color:var(--tx)}
 .scard{height:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;text-align:left;background:var(--card);border:1px solid var(--bd);
   border-radius:10px;padding:16px;min-height:124px;box-shadow:var(--shadow);font-weight:400;color:var(--tx)}
 .scard:hover{background:var(--card);border-color:var(--bd2);box-shadow:var(--shadow-lg)}
@@ -281,22 +285,22 @@ a.btn:hover{background:var(--card2);text-decoration:none}
   <div class="dbar">
     <div><div class="sub" id="dScope"></div></div>
     <div class="acts"><span class="kwrap" id="kWrap"><button class="sm" id="kAdd" aria-haspopup="true" aria-expanded="false" aria-controls="kMenu">Add+</button>
-        <div class="kmenu" id="kMenu" hidden><div class="kmh">Statistics blocks</div><div id="kMenuList"></div>
-          <div class="kmax" id="kMax" hidden>Maximum 3 widgets allowed</div></div></span>
+        <div class="kmenu" id="kMenu" hidden><div id="kMenuList"></div></div></span>
       <select id="dDept" aria-label="Dashboard department"></select>
       <span class="live" id="live"><i></i><span id="liveTx">Connecting…</span></span>
       <span class="sub" id="dUpd"></span><button class="sm" id="dRefresh"><svg class="i"><use href="#i-refresh"/></svg>Refresh</button></div>
   </div>
   <div class="kpis" id="kpis"></div>
   <!-- Simple summary cards; selecting a title opens its full details -->
+  <div class="kempty" id="pEmpty" hidden>No panels selected. Use <b>Add+</b> to choose up to 3.</div>
   <div class="sgrid" id="sgrid">
-    <button class="scard t1" data-d="pipe"><span class="st"><span class="ico"><svg class="i"><use href="#i-layers"/></svg></span>Pipeline by status<b>›</b></span><span class="sv" id="sPipe"></span></button>
-    <button class="scard t2" data-d="dept"><span class="st"><span class="ico"><svg class="i"><use href="#i-grid"/></svg></span>Departments<b>›</b></span><span class="sv" id="sDept"></span></button>
-    <button class="scard t3" data-d="attn"><span class="st"><span class="ico"><svg class="i"><use href="#i-alert"/></svg></span>Needs attention<b>›</b></span><span class="sv" id="sAttn"></span></button>
-    <button class="scard t5 hrOnly" data-d="roles"><span class="st"><span class="ico"><svg class="i"><use href="#i-brief"/></svg></span>Open roles progress<b>›</b></span><span class="sv" id="sRoles"></span></button>
-    <button class="scard t4" data-d="act"><span class="st"><span class="ico"><svg class="i"><use href="#i-clock"/></svg></span>Recent activity<b>›</b></span><span class="sv" id="sAct"></span></button>
-    <button class="scard t6" data-d="trend"><span class="st"><span class="ico"><svg class="i"><use href="#i-bars"/></svg></span>Status changes, 14 days<b>›</b></span><span class="sv" id="sTrend"></span></button>
-    <button class="scard t1" data-d="titles"><span class="st"><span class="ico"><svg class="i"><use href="#i-tag"/></svg></span>Candidates by job title<b>›</b></span><span class="sv" id="sTitles"></span></button>
+    <button class="scard t1" data-d="pipe"><span class="st"><span class="ico"><svg class="i"><use href="#i-layers"/></svg></span>Pipeline by status<b>›</b><span class="px" role="button" tabindex="0" aria-label="Remove panel" title="Remove">✕</span></span><span class="sv" id="sPipe"></span></button>
+    <button class="scard t2" data-d="dept"><span class="st"><span class="ico"><svg class="i"><use href="#i-grid"/></svg></span>Departments<b>›</b><span class="px" role="button" tabindex="0" aria-label="Remove panel" title="Remove">✕</span></span><span class="sv" id="sDept"></span></button>
+    <button class="scard t3" data-d="attn"><span class="st"><span class="ico"><svg class="i"><use href="#i-alert"/></svg></span>Needs attention<b>›</b><span class="px" role="button" tabindex="0" aria-label="Remove panel" title="Remove">✕</span></span><span class="sv" id="sAttn"></span></button>
+    <button class="scard t5 hrOnly" data-d="roles"><span class="st"><span class="ico"><svg class="i"><use href="#i-brief"/></svg></span>Open roles progress<b>›</b><span class="px" role="button" tabindex="0" aria-label="Remove panel" title="Remove">✕</span></span><span class="sv" id="sRoles"></span></button>
+    <button class="scard t4" data-d="act"><span class="st"><span class="ico"><svg class="i"><use href="#i-clock"/></svg></span>Recent activity<b>›</b><span class="px" role="button" tabindex="0" aria-label="Remove panel" title="Remove">✕</span></span><span class="sv" id="sAct"></span></button>
+    <button class="scard t6" data-d="trend"><span class="st"><span class="ico"><svg class="i"><use href="#i-bars"/></svg></span>Status changes, 14 days<b>›</b><span class="px" role="button" tabindex="0" aria-label="Remove panel" title="Remove">✕</span></span><span class="sv" id="sTrend"></span></button>
+    <button class="scard t1" data-d="titles"><span class="st"><span class="ico"><svg class="i"><use href="#i-tag"/></svg></span>Candidates by job title<b>›</b><span class="px" role="button" tabindex="0" aria-label="Remove panel" title="Remove">✕</span></span><span class="sv" id="sTitles"></span></button>
   </div>
 
   <div class="ov" id="dOv" hidden>
@@ -707,32 +711,49 @@ function stackBar(counts,total,cls,label){
     STATUSES.filter(s=>counts[s]).map(s=>`<span style="flex:${counts[s]};background:${scol(s)}" data-tip="${esc(`${s}: ${counts[s]} (${pct(counts[s],total)}%)`)}"></span>`).join("")+"</div>";
 }
 
-// ---- Statistics blocks: user picks up to 3, saved per user in this browser ----
-const KMAX=3,KDEF=["total","active","iv"];
-const KLIST=[["total","Total candidates"],["active","Active pipeline"],["iv","Interviews scheduled"],["sel","Selected"],["roles","Open roles",true]];
-const kOpts=()=>KLIST.filter(o=>!o[2]||isHR());
-const kKey=()=>"kpiSel:"+(me?.id||"");
-function kpiSel(){
-  const ok=new Set(kOpts().map(o=>o[0]));
-  let s=null;try{s=JSON.parse(localStorage.getItem(kKey()))}catch(e){}
-  if(!Array.isArray(s))s=KDEF; // first time: default 3 blocks
-  return s.filter((id,i)=>ok.has(id)&&s.indexOf(id)===i).slice(0,KMAX);
+// ---- Dashboard widgets: one Add+ list for statistics cards (max 3) and panels (max 3), saved per user in this browser ----
+const KMAX=3;
+const WG={
+  k:{key:"kpiSel",max:3,label:"Statistics cards",msg:"Maximum 3 cards allowed",def:["total","active","iv"],
+     list:[["total","Total candidates"],["active","Active pipeline"],["iv","Interviews scheduled"],["sel","Selected"],["roles","Open roles",true]]},
+  p:{key:"panelSel",max:3,label:"Panels",msg:"Maximum 3 panels allowed",def:["pipe","dept","attn"],
+     list:[["pipe","Pipeline by status"],["dept","Departments"],["attn","Needs attention"],["roles","Open roles progress",true],["act","Recent activity"],["trend","Status changes, 14 days"],["titles","Candidates by job title"]]}
+};
+const wOpts=g=>WG[g].list.filter(o=>!o[2]||isHR());
+function wSel(g){
+  const ok=new Set(wOpts(g).map(o=>o[0]));
+  let s=null;try{s=JSON.parse(localStorage.getItem(WG[g].key+":"+(me?.id||"")))}catch(e){}
+  if(!Array.isArray(s))s=WG[g].def; // first time: the default set
+  return s.filter((id,i)=>ok.has(id)&&s.indexOf(id)===i).slice(0,WG[g].max);
 }
-function setKpiSel(s){try{localStorage.setItem(kKey(),JSON.stringify(s))}catch(e){}renderDash()}
+function setWSel(g,s){try{localStorage.setItem(WG[g].key+":"+(me?.id||""),JSON.stringify(s))}catch(e){}renderDash()}
+const kpiSel=()=>wSel("k");
 function paintKpiMenu(){
-  const s=kpiSel(),full=s.length>=KMAX;
-  $("kMenuList").innerHTML=kOpts().map(([id,label])=>{const on=s.includes(id);
-    return `<label class="kopt${!on&&full?" dis":""}"><input type="checkbox" value="${id}" ${on?"checked":""} ${!on&&full?"disabled":""}>${label}</label>`}).join("");
-  $("kMax").hidden=!full;
-  $("kAdd").textContent=`Add+ (${s.length}/${KMAX})`;
+  $("kMenuList").innerHTML=Object.keys(WG).map(g=>{const s=wSel(g),full=s.length>=WG[g].max;
+    return `<div class="kmh"><span>${WG[g].label}</span><span>${s.length}/${WG[g].max}</span></div>`+
+      wOpts(g).map(([id,label])=>{const on=s.includes(id);
+        return `<label class="kopt${!on&&full?" dis":""}"><input type="checkbox" data-g="${g}" value="${id}" ${on?"checked":""} ${!on&&full?"disabled":""}>${label}</label>`}).join("")+
+      (full?`<div class="kmax">${WG[g].msg}</div>`:"")}).join('<div class="ksep"></div>');
+}
+function paintPanels(){
+  const s=wSel("p");
+  document.querySelectorAll("#sgrid .scard").forEach(c=>c.classList.toggle("off",!s.includes(c.dataset.d)));
+  // show panels in the order they were picked
+  s.forEach((id,i)=>{const c=document.querySelector(`#sgrid .scard[data-d="${id}"]`);if(c)c.style.order=i});
+  $("sgrid").style.setProperty("--n",Math.max(s.length,1));
+  $("pEmpty").hidden=s.length>0;
 }
 $("kAdd").onclick=e=>{e.stopPropagation();const m=$("kMenu");m.hidden=!m.hidden;$("kAdd").setAttribute("aria-expanded",!m.hidden)};
 $("kMenuList").addEventListener("change",e=>{
-  const s=kpiSel(),id=e.target.value;
-  if(e.target.checked){if(s.length<KMAX&&!s.includes(id))s.push(id)}else s.splice(s.indexOf(id),1);
-  setKpiSel(s);
+  const g=e.target.dataset.g,s=wSel(g),id=e.target.value;
+  if(e.target.checked){if(s.length<WG[g].max&&!s.includes(id))s.push(id)}else s.splice(s.indexOf(id),1);
+  setWSel(g,s);
 });
-$("kpis").addEventListener("click",e=>{const b=e.target.closest(".kx");if(b)setKpiSel(kpiSel().filter(id=>id!==b.dataset.k))});
+$("kpis").addEventListener("click",e=>{const b=e.target.closest(".kx");if(b)setWSel("k",wSel("k").filter(id=>id!==b.dataset.k))});
+// Panel remove (x): inside the panel button, so it must not open the details
+const pRemove=x=>setWSel("p",wSel("p").filter(id=>id!==x.closest(".scard").dataset.d));
+$("sgrid").addEventListener("click",e=>{const x=e.target.closest(".px");if(x){e.stopImmediatePropagation();pRemove(x)}},true);
+$("sgrid").addEventListener("keydown",e=>{const x=e.target.closest(".px");if(x&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();pRemove(x)}});
 document.addEventListener("click",e=>{if(!e.target.closest("#kWrap")){$("kMenu").hidden=true;$("kAdd").setAttribute("aria-expanded","false")}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("kMenu").hidden=true;$("kAdd").setAttribute("aria-expanded","false")}});
 
@@ -839,7 +860,7 @@ function renderDash(){
     :`<li class="g"><span class="ic" aria-hidden="true">✓</span><div>Nothing needs attention right now.</div></li>`;
 
   // ---- Summary cards: just the main figure for each section ----
-  $("sgrid").classList.toggle("six",!isHR());
+  paintPanels();
   const S=(big,sub,extra="",cls="")=>`<span class="big ${cls}">${big}</span>${extra}<span class="sm2">${sub}</span>`;
   const top=STATUSES.slice().sort((a,b)=>n(b)-n(a))[0];
   $("sPipe").innerHTML=S(plural(P.length,"candidate"),P.length?`Most are in ${esc(top)} (${n(top)})`:"No candidates yet",stackBar(c,P.length,"","Candidates by status"));
