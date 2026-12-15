@@ -159,6 +159,24 @@ details summary:hover{color:var(--tx)}
 .dlg{width:100%;max-width:960px;margin:0;border-radius:12px;padding:20px 24px 24px;box-shadow:var(--shadow-lg)}
 .dlg .chead{padding-bottom:14px;margin:0 -24px 16px;padding-left:24px;padding-right:24px;border-bottom:1px solid var(--bd)}
 .dlg .chead h2{font-size:16px}.dsec>p.sub{margin:0 0 14px}
+/* ============ Prospect profile side panel ============ */
+.ov.side{padding:0;justify-content:flex-end;align-items:stretch;overflow:hidden}
+.drawer{width:min(480px,100%);height:100%;background:var(--card);border-left:1px solid var(--bd);display:flex;flex-direction:column;box-shadow:var(--shadow-lg)}
+.dhead{display:flex;gap:14px;align-items:center;padding:18px 20px 18px 24px;border-bottom:1px solid var(--bd)}
+.dhead h2{margin:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dhead .av{width:44px;height:44px;font-size:14px}
+.dhead .ib{margin-left:auto;font-size:16px}
+.dbody{flex:1;overflow:auto;padding:0 24px}
+.psec{padding:18px 0;border-bottom:1px solid var(--bd)}.psec:last-child{border-bottom:0}
+.psec h3{margin:0 0 12px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.psec h4{margin:16px 0 4px;font-size:13px;font-weight:600}
+.kv{display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px 16px;margin:0;font-size:13.5px;align-items:center}
+.kv dt{color:var(--mut)}.kv dd{margin:0;overflow-wrap:anywhere}.kv select{height:32px}
+.rlink{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere;background:var(--card2);border:1px solid var(--bd);border-radius:6px;padding:8px 10px}
+a.btn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border:1px solid var(--bd2);border-radius:8px;font-size:13px;font-weight:500;color:var(--tx);background:var(--card)}
+a.btn:hover{background:var(--card2);text-decoration:none}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;padding:14px 24px;border-top:1px solid var(--bd)}
+.prof{margin-top:6px}
+@media(max-width:640px){.kv{grid-template-columns:1fr;gap:2px 0}.kv dd{margin-bottom:8px}}
 .chead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.chead h2{margin:0}
 #vDash~#tabs{margin:28px 0 20px!important}
 
@@ -286,6 +304,16 @@ details summary:hover{color:var(--tx)}
 
 <div class="tabs" id="tabs" style="margin:22px 0 14px">
   <button data-v="hr" class="on"><svg class="i"><use href="#i-users"/></svg>Prospects</button><button data-v="roles" class="hrOnly"><svg class="i"><use href="#i-brief"/></svg>Open roles</button><button data-v="users" class="hrOnly"><svg class="i"><use href="#i-shield"/></svg>Team access</button><button data-v="audit" class="hrOnly"><svg class="i"><use href="#i-file"/></svg>Audit log</button></div>
+
+<!-- Prospect profile: side panel -->
+<div class="ov side" id="pOv" hidden>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="pName">
+    <div class="dhead"><span id="pAv"></span><div style="min-width:0"><h2 id="pName"></h2><div class="sub" id="pSub"></div></div>
+      <button class="ib" id="pClose" aria-label="Close profile" title="Close">✕</button></div>
+    <div class="dbody" id="pBody"></div>
+    <div class="dfoot"><button id="pEdit" class="pri" hidden>Edit details</button><button id="pClose2">Close</button></div>
+  </aside>
+</div>
 
 <div id="vProspects">
   <div class="card" id="addCard" hidden><h2 id="addTitle">Add prospect</h2>
@@ -448,6 +476,7 @@ async function load(){
     .order("created_at",{ascending:false}).order("id"));
   if(error){$("list").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
   all=data;render();renderDash();
+  if(profId)renderProfile(); // keep an open profile up to date
 }
 function fill(sel,vals,label){const c=sel.value;sel.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join("");if(vals.includes(c))sel.value=c}
 fill($("fStatus"),STATUSES,"All statuses");
@@ -460,26 +489,66 @@ function render(){
   if(!list.length){$("list").innerHTML=`<div class="empty">${all.length?"No prospects match your filters.":(isHR()?"No prospects yet. Add the first one above.":me.department?"No prospects for your department yet.":"HR hasn't assigned you to a department yet.")}</div>`;return}
   $("list").innerHTML=list.map(p=>{
     const h=(p.status_history||[]).slice().sort((a,b)=>b.changed_at.localeCompare(a.changed_at));
-    const link=/^https?:\/\//i.test(p.resume_url||"")?`<a href="${esc(p.resume_url)}" target="_blank" rel="noopener noreferrer">Resume ↗</a>`:'<span class="meta">No resume link</span>';
     const hrBtns=isHR()?`<button class="sm edit">Edit</button><button class="sm danger del">Delete</button>`:"";
-    const src=`<span class="meta"> · Source: ${esc(p.source||"Not specified")}</span>`;
     return `<div class="pr" data-id="${esc(p.id)}" data-status="${esc(p.status)}"><div class="row"><div class="who2">${av(p.name)}<div><b>${esc(p.name)}</b>
-      <span class="meta">· ${esc(p.role)} · ${esc(p.department)} · ${esc(p.experience)} yrs</span><br>${link}${src}</div></div>
+      <span class="meta">· ${esc(p.role)} · ${esc(p.department)} · ${esc(p.experience)} yrs</span><br>
+      <button class="sm prof" aria-label="Open profile of ${esc(p.name)}"><svg class="i"><use href="#i-file"/></svg>Profile</button></div></div>
       <div class="acts">${pill(p.status)}<select class="stSel" aria-label="Status of ${esc(p.name)}">${STATUSES.map(x=>`<option ${x===p.status?"selected":""}>${x}</option>`).join("")}</select>${hrBtns}</div></div>
-      <details><summary>Status history (${h.length})</summary><div class="meta" style="margin-top:8px">Source of candidate: <b>${esc(p.source||"Not specified")}</b></div><ul class="hist">${h.map(x=>`<li>${x.from_status?esc(x.from_status)+" → ":""}${esc(x.status)} — ${esc(x.changed_by_name||"Unknown")}, ${esc(fmt(x.changed_at))}</li>`).join("")}</ul></details></div>`}).join("");
+      <details><summary>Status history (${h.length})</summary><ul class="hist">${h.map(x=>`<li>${x.from_status?esc(x.from_status)+" → ":""}${esc(x.status)} — ${esc(x.changed_by_name||"Unknown")}, ${esc(fmt(x.changed_at))}</li>`).join("")}</ul></details></div>`}).join("");
 }
 ["q","fDept","fRole","fStatus"].forEach(i=>$(i).addEventListener("input",render));
 
 // Status change: only applies if nobody else changed it since this list was loaded
-$("list").addEventListener("change",async e=>{
-  if(!e.target.classList.contains("stSel"))return;
-  const row=e.target.closest(".pr");
-  const {data,error}=await sb.from("prospects").update({status:e.target.value})
-    .eq("id",row.dataset.id).eq("status",row.dataset.status).select("id");
+async function setStatus(id,from,to){
+  const {data,error}=await sb.from("prospects").update({status:to})
+    .eq("id",id).eq("status",from).select("id");
   if(error)alert("Could not update: "+friendly(error));
   else if(!data.length)alert("Someone else changed this prospect a moment ago. The list has been refreshed; check it and try again.");
   await load();
+}
+$("list").addEventListener("change",e=>{
+  if(!e.target.classList.contains("stSel"))return;
+  const row=e.target.closest(".pr");
+  setStatus(row.dataset.id,row.dataset.status,e.target.value);
 });
+
+// ---- Prospect profile (side panel): every saved field, grouped ----
+let profId=null,profFrom=null;
+const KNOWN=new Set(["id","name","role","department","experience","resume_url","source","status","status_history","created_at","created_by"]);
+const CONTACT=["email","phone","mobile","contact","contact_number","linkedin_url","location","city"];
+const lbl=k=>k.replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+const kv=rows=>`<dl class="kv">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
+const none=t=>`<span class="meta">${esc(t)}</span>`;
+function renderProfile(){
+  const p=all.find(x=>x.id===profId);
+  if(!p){closeProfile();return}
+  const h=(p.status_history||[]).slice().sort((a,b)=>ms(b.changed_at)-ms(a.changed_at));
+  const first=h.slice().reverse().find(x=>!x.from_status);
+  const url=/^https?:\/\//i.test(p.resume_url||"")?p.resume_url:"";
+  const contact=CONTACT.filter(k=>p[k]!=null&&String(p[k]).trim()!=="");
+  const extra=Object.keys(p).filter(k=>!KNOWN.has(k)&&!CONTACT.includes(k)&&p[k]!=null&&typeof p[k]!=="object");
+  $("pAv").innerHTML=av(p.name);$("pName").textContent=p.name;$("pSub").textContent=`${p.role} · ${p.department}`;
+  $("pBody").innerHTML=
+    `<section class="psec"><h3>Personal info</h3>${kv([["Full name",esc(p.name)],["Job role",esc(p.role)],["Department",esc(p.department)],
+      ["Experience",`${esc(p.experience)} ${Number(p.experience)===1?"year":"years"}`],["Added on",p.created_at?esc(fmt(p.created_at)):none("Unknown")],["Added by",esc(first?.changed_by_name||"Unknown")]])}</section>`+
+    `<section class="psec"><h3>Contact details</h3>${contact.length?kv(contact.map(k=>[lbl(k),esc(p[k])])):none("No contact details are stored for this candidate.")}</section>`+
+    `<section class="psec"><h3>Resume</h3>${url?`<div class="rlink">${esc(url)}</div><div class="acts" style="margin-top:10px">
+      <a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">View resume ↗</a><a class="btn" href="${esc(url)}" download target="_blank" rel="noopener noreferrer">Download</a></div>`:none("No resume link")}</section>`+
+    `<section class="psec"><h3>Source</h3>${kv([["Source of candidate",esc(p.source||"Not specified")]])}</section>`+
+    `<section class="psec"><h3>Hiring status</h3>${kv([["Current status",pill(p.status)],
+      ["Change status",`<select id="pStatus" aria-label="Change status of ${esc(p.name)}">${STATUSES.map(x=>`<option ${x===p.status?"selected":""}>${x}</option>`).join("")}</select>`]])}
+      <h4>Status history (${h.length})</h4><ul class="hist">${h.map(x=>`<li>${x.from_status?esc(x.from_status)+" → ":""}<b>${esc(x.status)}</b> — ${esc(x.changed_by_name||"Unknown")}, ${esc(fmt(x.changed_at))}</li>`).join("")||"<li>No changes yet.</li>"}</ul></section>`+
+    (extra.length?`<section class="psec"><h3>Other details</h3>${kv(extra.map(k=>[lbl(k),esc(p[k])]))}</section>`:"");
+  $("pStatus").onchange=e=>setStatus(p.id,p.status,e.target.value);
+  $("pEdit").hidden=!isHR();
+}
+function openProfile(id,from){profId=id;profFrom=from||null;renderProfile();$("pOv").hidden=false;$("pClose").focus()}
+function closeProfile(){if($("pOv").hidden)return;$("pOv").hidden=true;profId=null;profFrom?.focus();profFrom=null}
+$("list").addEventListener("click",e=>{const b=e.target.closest(".prof");if(b)openProfile(b.closest(".pr").dataset.id,b)});
+$("pClose").onclick=$("pClose2").onclick=closeProfile;
+$("pOv").addEventListener("click",e=>{if(e.target===$("pOv"))closeProfile()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeProfile()});
+$("pEdit").onclick=()=>{const p=all.find(x=>x.id===profId);closeProfile();if(p)startEdit(p)};
 
 // HR: edit and delete
 $("list").addEventListener("click",async e=>{
